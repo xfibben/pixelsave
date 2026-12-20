@@ -2,7 +2,7 @@
   "appName": "PixelSave",
   "tagline": "Downloads simples para seu navegador",
   "heroTitle": "Cole seu link e baixe.",
-  "heroDescription": "Salve vídeos e áudios públicos em poucos passos. Sem painel extra, apenas o link e seu histórico.",
+  "heroDescription": "Salve vídeos e áudios públicos em poucos passos. Cole o link e pronto.",
   "language": {
     "label": "Idioma",
     "es": "ES",
@@ -14,27 +14,12 @@
     "submitIdle": "Baixar",
     "submitBusy": "Preparando download...",
     "helperItems": [
-      "Funciona melhor com links públicos.",
-      "Seu histórico fica salvo apenas neste navegador.",
-      "Os arquivos expiram após 24 horas."
+      "Funciona com YouTube, Instagram, TikTok, X, Facebook e muitos outros.",
+      "Sem histórico: não guardamos seus downloads.",
+      "O arquivo é apagado do servidor ao ser baixado."
     ]
   },
-  "history": {
-    "title": "Histórico",
-    "description": "Seus downloads recentes neste navegador.",
-    "empty": "Ainda não há downloads neste dispositivo.",
-    "download": "Baixar arquivo",
-    "searchPlaceholder": "Buscar no histórico",
-    "filters": {
-      "all": "Todos",
-      "queued": "Na fila",
-      "processing": "Processando",
-      "completed": "Prontos",
-      "failed": "Falharam"
-    }
-  },
   "errors": {
-    "loadJobs": "Não foi possível carregar o histórico",
     "createJob": "Não foi possível criar o download",
     "unexpected": "Erro inesperado",
     "missingClientId": "Não foi possível identificar este navegador"
@@ -43,6 +28,8 @@
     "queued": "Na fila",
     "processing": "Processando",
     "completed": "Concluído",
-    "failed": "Falhou"
-  }
+    "failed": "Falhou",
+    "downloaded": "Baixado"
+  },
+  "download": "Baixar arquivo"
 }

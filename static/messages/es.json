@@ -2,7 +2,7 @@
   "appName": "PixelSave",
   "tagline": "Descargas simples para tu navegador",
   "heroTitle": "Pega tu enlace y descarga.",
-  "heroDescription": "Guarda videos y audios públicos en pocos pasos. Sin paneles innecesarios, solo el enlace y tu historial.",
+  "heroDescription": "Guarda videos y audios públicos en pocos pasos. Pega el enlace y listo.",
   "language": {
     "label": "Idioma",
     "es": "ES",
@@ -14,27 +14,12 @@
     "submitIdle": "Descargar",
     "submitBusy": "Preparando descarga...",
     "helperItems": [
-      "Funciona mejor con enlaces públicos.",
-      "Tu historial solo se guarda en este navegador.",
-      "Los archivos expiran después de 24 horas."
+      "Funciona con YouTube, Instagram, TikTok, X, Facebook y muchas más.",
+      "Sin historial: no guardamos tus descargas.",
+      "El archivo se borra del servidor al descargarlo."
     ]
   },
-  "history": {
-    "title": "Historial",
-    "description": "Tus descargas recientes en este navegador.",
-    "empty": "Todavía no hay descargas en este dispositivo.",
-    "download": "Descargar archivo",
-    "searchPlaceholder": "Buscar en tu historial",
-    "filters": {
-      "all": "Todos",
-      "queued": "En cola",
-      "processing": "Procesando",
-      "completed": "Listos",
-      "failed": "Fallidos"
-    }
-  },
   "errors": {
-    "loadJobs": "No se pudo cargar el historial",
     "createJob": "No se pudo crear la descarga",
     "unexpected": "Error inesperado",
     "missingClientId": "No se pudo identificar este navegador"
@@ -43,6 +28,8 @@
     "queued": "En cola",
     "processing": "Procesando",
     "completed": "Completado",
-    "failed": "Fallido"
-  }
+    "failed": "Fallido",
+    "downloaded": "Descargado"
+  },
+  "download": "Descargar archivo"
 }

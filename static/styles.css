@@ -90,8 +90,7 @@ main {
   letter-spacing: -0.03em;
 }
 
-.languages,
-.filters {
+.languages {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -260,6 +259,10 @@ input::placeholder {
   }
 }
 
+.hero {
+  margin-bottom: 48px;
+}
+
 .helpers {
   display: flex;
   flex-wrap: wrap;
@@ -271,45 +274,7 @@ input::placeholder {
   list-style: none;
 }
 
-/* Historial */
-
-.history {
-  padding: 128px 0 96px;
-  text-align: center;
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 48px 0 16px;
-}
-
-.toolbar input {
-  flex: 1 1 260px;
-  max-width: 420px;
-  height: 56px;
-  padding: 0 24px;
-  border: 1px solid var(--line);
-  border-radius: 40px;
-  background: transparent;
-}
-
-.jobs {
-  display: grid;
-  gap: 16px;
-  text-align: left;
-}
-
-.empty {
-  padding: 72px 24px;
-  border-radius: 48px;
-  background: var(--card);
-  color: var(--muted);
-  text-align: center;
-}
+/* Resultado */
 
 .job {
   display: flex;
@@ -337,7 +302,8 @@ input::placeholder {
   font-weight: 500;
 }
 
-.status.completed {
+.status.completed,
+.status.downloaded {
   background: #10291f;
   color: #6fd6a0;
 }
@@ -429,15 +395,6 @@ input::placeholder {
 
   .composer input {
     font-size: 17px;
-  }
-
-  .history {
-    padding: 80px 0 56px;
-  }
-
-  .toolbar input {
-    flex-basis: 100%;
-    max-width: none;
   }
 
   .job {

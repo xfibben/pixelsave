@@ -9,7 +9,8 @@ pub struct Config {
     pub data_dir: PathBuf,
     pub gtm_id: Option<String>,
     pub workers: usize,
-    pub max_job_age: chrono::Duration,
+    /// Tiempo maximo que un archivo listo espera en el disco a que lo descarguen.
+    pub retention: chrono::Duration,
     pub job_timeout: Duration,
     pub browser_timeout: Duration,
     pub browser_wait: Duration,
@@ -71,7 +72,7 @@ impl Config {
             data_dir: parse("DATA_DIR", PathBuf::from("/data"))?,
             gtm_id,
             workers: parse("WORKER_CONCURRENCY", 2usize)?.max(1),
-            max_job_age: chrono::Duration::hours(parse("MAX_JOB_AGE_HOURS", 24u32)?.into()),
+            retention: chrono::Duration::minutes(parse("FILE_RETENTION_MINUTES", 15u32)?.into()),
             job_timeout: Duration::from_secs(parse("JOB_TIMEOUT_SECONDS", 600)?),
             browser_timeout: Duration::from_secs(parse("BROWSER_TIMEOUT_SECONDS", 90)?),
             browser_wait: Duration::from_millis(parse("BROWSER_WAIT_AFTER_LOAD_MS", 4000)?),

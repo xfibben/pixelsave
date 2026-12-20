@@ -1,6 +1,4 @@
 const LOCALES = ["es", "en", "pt"];
-const FILTERS = ["all", "queued", "processing", "completed", "failed"];
-const POLL_MS = 5000;
 const ACTIVE_POLL_MS = 1500;
 
 const $ = (id) => document.getElementById(id);
@@ -8,11 +6,9 @@ const messages = await (await fetch("/messages.json")).json();
 const clientId = getClientId();
 
 let locale = detectLocale();
-let filter = "all";
-let jobs = [];
 let submitting = false;
-// Descarga pedida en esta visita: se muestra bajo el campo y se baja sola al terminar.
-let currentId = null;
+// Unica descarga que se sigue. No hay historial: al recargar la pagina se olvida.
+let current = null;
 let autoDownload = false;
 
 const t = (path) => path.split(".").reduce((node, key) => node?.[key], messages[locale]);
@@ -21,7 +17,7 @@ function getClientId() {
   const key = "pixelsave-client-id";
   let id = localStorage.getItem(key);
   if (!id) {
-    // crypto.randomUUID solo existe en HTTPS o localhost; esto funciona tambien por IP en la red local.
+    // crypto.randomUUID solo existe en HTTPS o localhost; esto funciona tambien por IP.
     id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
     localStorage.setItem(key, id);
   }
@@ -59,10 +55,6 @@ function formatSize(bytes) {
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits }).format(bytes)} ${units[unit]}`;
 }
 
-function formatDate(value) {
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-}
-
 function showError(message) {
   $("error").textContent = message ?? "";
   $("error").hidden = !message;
@@ -72,27 +64,41 @@ async function api(path, options = {}) {
   return fetch(path, { cache: "no-store", ...options, headers: { "X-Client-Id": clientId, ...options.headers } });
 }
 
-async function loadJobs() {
-  const response = await api("/api/v1/jobs").catch(() => null);
-  if (!response?.ok) throw new Error(t("errors.loadJobs"));
-  const { items } = await response.json();
-  // Se redibuja solo si hay cambios, para no perder la seleccion ni el foco en cada sondeo.
-  if (JSON.stringify(items) !== JSON.stringify(jobs)) {
-    jobs = items;
-    renderJobs();
-    const current = jobs.find((job) => job.id === currentId);
-    if (autoDownload && current?.download_url) {
-      autoDownload = false;
-      $("current").querySelector(".download").click();
+const isActive = (job) => job.status === "queued" || job.status === "processing";
+// Un archivo listo se sigue consultando para saber cuando se ha descargado y borrado.
+const isWatched = (job) => job && (isActive(job) || job.status === "completed");
+
+async function refresh() {
+  if (!isWatched(current)) return;
+  const response = await api(`/api/v1/jobs/${current.id}`).catch(() => null);
+  if (response?.status === 404) {
+    // El servidor borra el trabajo en cuanto el archivo se ha descargado entero.
+    if (current.status === "completed") show({ ...current, status: "downloaded", download_url: null });
+    else {
+      current = null;
+      renderCurrent();
     }
+    return;
+  }
+  if (!response?.ok) return;
+  const job = await response.json();
+  if (JSON.stringify(job) !== JSON.stringify(current)) show(job);
+}
+
+function show(job) {
+  const appearing = !current;
+  current = job;
+  renderCurrent();
+  if (appearing) $("current").scrollIntoView({ block: "nearest", behavior: "smooth" });
+  if (autoDownload && job.download_url) {
+    autoDownload = false;
+    $("current").querySelector(".download").click();
   }
 }
 
-const isActive = (job) => job.status === "queued" || job.status === "processing";
-
 async function poll() {
-  await loadJobs().catch(() => {});
-  setTimeout(poll, jobs.some(isActive) ? ACTIVE_POLL_MS : POLL_MS);
+  await refresh();
+  setTimeout(poll, ACTIVE_POLL_MS);
 }
 
 function jobCard(job) {
@@ -101,7 +107,7 @@ function jobCard(job) {
   source.target = "_blank";
   source.rel = "noopener noreferrer";
 
-  const facts = [job.platform, formatDate(job.created_at)];
+  const facts = [job.platform];
   if (job.file_size_bytes) facts.push(formatSize(job.file_size_bytes));
 
   const body = el(
@@ -116,29 +122,16 @@ function jobCard(job) {
 
   const card = el("article", "job", body);
   if (job.download_url) {
-    const link = el("a", "download", t("history.download"));
+    const link = el("a", "download", t("download"));
     link.href = `${job.download_url}?client_id=${encodeURIComponent(clientId)}`;
     card.append(link);
   }
   return card;
 }
 
-function renderJobs() {
-  const current = jobs.find((job) => job.id === currentId);
-  const appearing = current && $("current").hidden;
+function renderCurrent() {
   $("current").hidden = !current;
   $("current").replaceChildren(...(current ? [jobCard(current)] : []));
-  if (appearing) $("current").scrollIntoView({ block: "nearest", behavior: "smooth" });
-
-  const query = $("search").value.trim().toLowerCase();
-  const visible = jobs.filter(
-    (job) =>
-      (filter === "all" || job.status === filter) &&
-      [job.source_url, job.filename, job.platform].join(" ").toLowerCase().includes(query),
-  );
-  $("jobs").replaceChildren(
-    ...(visible.length ? visible.map(jobCard) : [el("p", "empty", t("history.empty"))]),
-  );
 }
 
 function renderSubmit() {
@@ -146,18 +139,6 @@ function renderSubmit() {
   const label = t(submitting ? "composer.submitBusy" : "composer.submitIdle");
   $("submit").setAttribute("aria-label", label);
   $("submit").title = label;
-}
-
-function renderFilters() {
-  $("filters").replaceChildren(
-    ...FILTERS.map((name) =>
-      toggle(t(`history.filters.${name}`), name === filter, () => {
-        filter = name;
-        renderFilters();
-        renderJobs();
-      }),
-    ),
-  );
 }
 
 function render() {
@@ -179,11 +160,9 @@ function render() {
   );
   $("helpers").replaceChildren(...t("composer.helperItems").map((item) => el("li", "", item)));
   renderSubmit();
-  renderFilters();
-  renderJobs();
+  renderCurrent();
 }
 
-$("search").addEventListener("input", renderJobs);
 // Pegar un enlace en el campo vacio basta para empezar, sin pulsar el boton.
 $("url").addEventListener("paste", (event) => {
   const text = event.clipboardData.getData("text").trim();
@@ -192,6 +171,7 @@ $("url").addEventListener("paste", (event) => {
   $("url").value = text;
   $("form").requestSubmit();
 });
+
 $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (submitting) return;
@@ -208,10 +188,10 @@ $("form").addEventListener("submit", async (event) => {
       const payload = await response?.json().catch(() => null);
       throw new Error(payload?.detail ?? t("errors.createJob"));
     }
-    currentId = (await response.json()).id;
     autoDownload = true;
+    current = null;
+    show(await response.json());
     $("url").value = "";
-    await loadJobs();
   } catch (error) {
     showError(error.message);
   } finally {
@@ -221,5 +201,4 @@ $("form").addEventListener("submit", async (event) => {
 });
 
 render();
-loadJobs().catch((error) => showError(error.message));
-setTimeout(poll, ACTIVE_POLL_MS);
+poll();

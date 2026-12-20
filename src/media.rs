@@ -15,7 +15,7 @@ pub enum Kind {
 }
 
 /// Extension, tipo MIME.
-const FILE_TYPES: [(&str, &str); 9] = [
+const FILE_TYPES: [(&str, &str); 11] = [
     ("mp4", "video/mp4"),
     ("m4v", "video/x-m4v"),
     ("mov", "video/quicktime"),
@@ -25,6 +25,8 @@ const FILE_TYPES: [(&str, &str); 9] = [
     ("ogg", "audio/ogg"),
     ("wav", "audio/wav"),
     ("aac", "audio/aac"),
+    ("opus", "audio/ogg"),
+    ("flac", "audio/flac"),
 ];
 
 static MEDIA_URL: LazyLock<Regex> = LazyLock::new(|| {
@@ -93,6 +95,41 @@ pub fn file_type(url: &Url, mime: &str) -> (&'static str, &'static str) {
         .find(|(_, known)| *known == mime)
         .or_else(|| FILE_TYPES.into_iter().find(|(known, _)| *known == ext))
         .unwrap_or(FILE_TYPES[0])
+}
+
+pub fn file_type_from_extension(extension: &str) -> (&'static str, &'static str) {
+    let extension = extension.to_ascii_lowercase();
+    FILE_TYPES.into_iter().find(|(known, _)| *known == extension).unwrap_or(FILE_TYPES[0])
+}
+
+/// yt-dlp exige la cabecera del formato Netscape, que algunas extensiones no escriben.
+pub fn netscape_cookie_file(cookies: &str) -> String {
+    if cookies.starts_with("# Netscape") || cookies.starts_with("# HTTP Cookie File") {
+        cookies.to_owned()
+    } else {
+        format!("# Netscape HTTP Cookie File\n{cookies}")
+    }
+}
+
+pub const YTDLP_GENERIC_ERROR: &str = "No se pudo descargar el video.";
+
+/// Traduce los errores habituales de yt-dlp a un mensaje para el usuario.
+pub fn ytdlp_error(errors: &str) -> &'static str {
+    let errors = errors.to_ascii_lowercase();
+    if errors.contains("sign in to confirm") || errors.contains("not a bot") {
+        "YouTube bloqueó la descarga desde este servidor. Configura cookies de una cuenta (ver .env.example)."
+    } else if errors.contains("unsupported url") {
+        "Esa página no es compatible."
+    } else if ["private", "login", "log in", "logged-in", "sign in", "--cookies", "age-restricted"]
+        .iter()
+        .any(|word| errors.contains(word))
+    {
+        "El video es privado o requiere iniciar sesión."
+    } else if errors.contains("not available") || errors.contains("unavailable") || errors.contains("removed") {
+        "El video no está disponible."
+    } else {
+        YTDLP_GENERIC_ERROR
+    }
 }
 
 /// Meta pide los videos por trozos con estos parametros; sin ellos devuelve el archivo entero.
@@ -247,6 +284,19 @@ mod tests {
         let generic = url("https://a.co/");
         assert_eq!(prefer_main(vec![reply.clone(), main.clone()], thumbnail, &generic), [main.clone(), reply.clone()]);
         assert_eq!(prefer_main(vec![reply.clone(), main.clone()], "", &generic), [reply, main]);
+    }
+
+    #[test]
+    fn ytdlp_helpers() {
+        assert_eq!(file_type_from_extension("WEBM"), ("webm", "video/webm"));
+        assert!(netscape_cookie_file(".a.co\tTRUE").starts_with("# Netscape HTTP Cookie File\n.a.co"));
+        assert_eq!(netscape_cookie_file("# Netscape HTTP Cookie File\nx"), "# Netscape HTTP Cookie File\nx");
+        let bot = "ERROR: [youtube] abc: Sign in to confirm you’re not a bot.";
+        assert!(ytdlp_error(bot).starts_with("YouTube bloqueó"));
+        assert_eq!(ytdlp_error("ERROR: Unsupported URL: https://a.co"), "Esa página no es compatible.");
+        let instagram = "ERROR: Check if this post is accessible in your browser without being logged-in.";
+        assert_eq!(ytdlp_error(instagram), "El video es privado o requiere iniciar sesión.");
+        assert_eq!(ytdlp_error("ERROR: boom"), YTDLP_GENERIC_ERROR);
     }
 
     #[test]

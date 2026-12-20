@@ -7,7 +7,7 @@ use std::{
     time::Duration,
 };
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use chromiumoxide::{
     Browser, BrowserConfig, Page,
     cdp::browser_protocol::network::{Cookie, EventLoadingFinished, EventResponseReceived, GetResponseBodyParams},
@@ -73,6 +73,7 @@ pub struct Download {
     pub extension: &'static str,
     pub content_type: &'static str,
     pub size: u64,
+    tracks: Tracks,
 }
 
 struct Saved {
@@ -82,11 +83,14 @@ struct Saved {
     tracks: Tracks,
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, Debug, PartialEq)]
 struct Tracks {
     video: bool,
     audio: bool,
     seconds: f64,
+    /// Codecs que reproduce cualquier movil, navegador o reproductor.
+    h264: bool,
+    aac: bool,
 }
 
 impl Tracks {
@@ -133,6 +137,80 @@ impl Downloader {
     }
 
     async fn resolve(&self, source: &Url, dir: &Path) -> Result<Download> {
+        let platform = media::detect_platform(source);
+        let download = if platform == "youtube" {
+            self.ytdlp(source, dir).await?
+        } else {
+            match self.resolve_page(source, dir).await {
+                // En una red social, un archivo sin imagen es que la plataforma nego la pista de video.
+                Ok(download) if download.tracks.video || platform == "generic" => download,
+                outcome => {
+                    let reason = outcome.err().unwrap_or_else(|| anyhow!("Solo se pudo obtener el audio del video"));
+                    tracing::info!("se prueba con yt-dlp: {reason:#}");
+                    match self.ytdlp(source, dir).await {
+                        Ok(download) => download,
+                        Err(error) => {
+                            tracing::info!("yt-dlp tampoco pudo: {error:#}");
+                            let specific = error.to_string() != media::YTDLP_GENERIC_ERROR;
+                            return Err(if specific { error } else { reason });
+                        }
+                    }
+                }
+            }
+        };
+        make_compatible(download, dir).await
+    }
+
+    async fn ytdlp(&self, source: &Url, dir: &Path) -> Result<Download> {
+        let output_dir = dir.join("yt-dlp");
+        fs::create_dir_all(&output_dir).await?;
+        let mut command = Command::new("yt-dlp");
+        command
+            .args(["--ignore-config", "--no-playlist", "--no-progress", "--no-simulate", "--no-mtime"])
+            .args(["--match-filter", "!is_live", "--socket-timeout", "30", "--proxy", &self.proxy])
+            .args(["--max-filesize", &self.config.max_file_bytes.to_string()])
+            // H.264 y AAC hasta 1080p: se ven en cualquier sitio sin tener que convertir nada.
+            .args(["-S", "vcodec:h264,acodec:aac,res:1080", "--merge-output-format", "mp4"])
+            .arg("-P")
+            .arg(&output_dir)
+            .args(["-o", "%(id).80B.%(ext)s", "-O", "after_move:filepath", "-O", "after_move:title"]);
+        if !self.config.cookies.trim().is_empty() {
+            // yt-dlp reescribe el archivo de cookies, asi que cada trabajo usa su copia.
+            let cookies = dir.join("cookies.txt");
+            fs::write(&cookies, media::netscape_cookie_file(&self.config.cookies)).await?;
+            command.arg("--cookies").arg(&cookies);
+        }
+        let output = command
+            .arg("--")
+            .arg(source.as_str())
+            .stdin(Stdio::null())
+            .kill_on_drop(true)
+            .output()
+            .await
+            .context("no se pudo ejecutar yt-dlp")?;
+        if !output.status.success() {
+            let errors = String::from_utf8_lossy(&output.stderr);
+            tracing::info!("yt-dlp: {}", errors.trim());
+            bail!(media::ytdlp_error(&errors));
+        }
+
+        let printed = String::from_utf8_lossy(&output.stdout);
+        let mut lines = printed.lines();
+        let path = PathBuf::from(lines.next().unwrap_or_default().trim());
+        let title = lines.next().unwrap_or_default();
+        // Sin archivo y sin error: yt-dlp lo salto por ser un directo o por pasar del tamano maximo.
+        ensure!(
+            path.starts_with(&output_dir) && fs::metadata(&path).await.is_ok(),
+            "No se pudo descargar: puede ser un directo o superar el tamaño máximo"
+        );
+        let tracks = probe(&path).await?;
+        let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or_default();
+        let (extension, content_type) = media::file_type_from_extension(extension);
+        let saved = Saved { path, extension, content_type, tracks };
+        finish(saved, title).await
+    }
+
+    async fn resolve_page(&self, source: &Url, dir: &Path) -> Result<Download> {
         // Un enlace que ya apunta al medio no necesita navegador.
         if let Some(kind) = media::kind_from_url(source) {
             let origin = Origin { page: source.clone(), user_agent: "Mozilla/5.0".into(), cookies: Vec::new() };
@@ -341,38 +419,99 @@ async fn finish(saved: Saved, title: &str) -> Result<Download> {
         title: media::clean_title(title),
         extension: saved.extension,
         content_type: saved.content_type,
+        tracks: saved.tracks,
     })
+}
+
+/// Entrega siempre un MP4 con H.264 y AAC. Copia las pistas que ya lo son y convierte el resto
+/// (VP9, AV1, HEVC, Opus...), que muchos moviles y reproductores no saben abrir.
+async fn make_compatible(mut download: Download, dir: &Path) -> Result<Download> {
+    let tracks = download.tracks;
+    let audio_ok = tracks.aac || !tracks.audio;
+    if !tracks.video || (tracks.h264 && audio_ok && download.extension == "mp4") {
+        return Ok(download);
+    }
+    tracing::info!(h264 = tracks.h264, aac = tracks.aac, "convirtiendo a MP4 compatible");
+    let path = dir.join(format!("{}.mp4", Uuid::new_v4()));
+    let mut command = Command::new("ffmpeg");
+    command.args(["-nostdin", "-y", "-v", "error", "-protocol_whitelist", "file", "-i"]).arg(&download.path).args(["-map", "0:v:0", "-map", "0:a:0?"]);
+    if tracks.h264 {
+        command.args(["-c:v", "copy"]);
+    } else {
+        command.args(["-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p"]);
+    }
+    if tracks.aac {
+        command.args(["-c:a", "copy"]);
+    } else {
+        command.args(["-c:a", "aac", "-b:a", "160k"]);
+    }
+    let output = command.args(["-movflags", "+faststart"]).arg(&path).kill_on_drop(true).output().await?;
+    if !output.status.success() {
+        tracing::info!("ffmpeg: {}", String::from_utf8_lossy(&output.stderr).trim());
+        bail!("No se pudo convertir el video a un formato compatible");
+    }
+    let converted = probe(&path).await?;
+    ensure!(converted.video, "No se pudo convertir el video a un formato compatible");
+    let _ = fs::remove_file(&download.path).await;
+    download.size = fs::metadata(&path).await?.len();
+    download.path = path;
+    download.extension = "mp4";
+    download.content_type = "video/mp4";
+    download.tracks = Tracks { h264: true, aac: tracks.audio, ..tracks };
+    Ok(download)
 }
 
 /// Comprueba que el archivo se puede reproducir y dice que pistas trae.
 async fn probe(path: &Path) -> Result<Tracks> {
     let command = Command::new("ffprobe")
-        .args(["-v", "error", "-show_entries", "stream=codec_type:format=duration", "-of", "default=nw=1"])
+        .args(["-v", "error", "-protocol_whitelist", "file", "-of", "compact=p=0"])
+        .args(["-show_entries", "stream=codec_name,codec_type:stream_disposition=attached_pic:format=duration"])
         .arg(path)
         .stderr(Stdio::null())
         .kill_on_drop(true)
         .output();
     let output = timeout(Duration::from_secs(30), command).await.context("no se pudo comprobar el archivo")??;
+    let tracks = parse_probe(&String::from_utf8_lossy(&output.stdout));
+    ensure!(
+        output.status.success() && (tracks.video || tracks.audio) && tracks.seconds > 0.1,
+        "el archivo recibido no es reproducible"
+    );
+    Ok(tracks)
+}
+
+/// Lee la salida de ffprobe: una linea por pista y otra con la duracion.
+fn parse_probe(text: &str) -> Tracks {
     let mut tracks = Tracks::default();
-    for line in String::from_utf8_lossy(&output.stdout).lines() {
-        match line.split_once('=') {
-            Some(("codec_type", "video")) => tracks.video = true,
-            Some(("codec_type", "audio")) => tracks.audio = true,
-            Some(("duration", value)) => tracks.seconds = value.parse().unwrap_or(0.0),
+    for line in text.lines() {
+        let fields: Vec<_> = line.split('|').filter_map(|field| field.split_once('=')).collect();
+        let field = |name: &str| fields.iter().find(|(key, _)| *key == name).map(|(_, value)| *value);
+        if let Some(seconds) = field("duration") {
+            tracks.seconds = seconds.parse().unwrap_or(0.0);
+        }
+        let codec = field("codec_name").unwrap_or_default();
+        match field("codec_type") {
+            // La caratula de un MP3 aparece como pista de video, pero no lo es.
+            Some("video") if field("disposition:attached_pic") != Some("1") && !tracks.video => {
+                tracks.video = true;
+                tracks.h264 = codec == "h264";
+            }
+            Some("audio") if !tracks.audio => {
+                tracks.audio = true;
+                tracks.aac = codec == "aac";
+            }
             _ => {}
         }
     }
-    ensure!(output.status.success() && (tracks.video || tracks.audio), "el archivo recibido no es reproducible");
-    Ok(tracks)
+    tracks
 }
 
 async fn join_tracks(first: Saved, second: Saved, dir: &Path) -> Result<Saved> {
     let (video, audio) = if first.tracks.video { (first, second) } else { (second, first) };
     let path = dir.join(format!("{}.mp4", Uuid::new_v4()));
     let output = Command::new("ffmpeg")
-        .args(["-nostdin", "-y", "-v", "error", "-i"])
+        .args(["-nostdin", "-y", "-v", "error", "-protocol_whitelist", "file", "-i"])
         .arg(&video.path)
-        .arg("-i")
+        .args(["-protocol_whitelist", "file", "-i"])
         .arg(&audio.path)
         .args(["-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-movflags", "+faststart"])
         .arg(&path)
@@ -383,7 +522,7 @@ async fn join_tracks(first: Saved, second: Saved, dir: &Path) -> Result<Saved> {
         tracing::info!("ffmpeg: {}", String::from_utf8_lossy(&output.stderr).trim());
         bail!("no se pudieron unir el video y el audio");
     }
-    let tracks = Tracks { video: true, audio: true, seconds: video.tracks.seconds };
+    let tracks = Tracks { audio: true, aac: audio.tracks.aac, ..video.tracks };
     Ok(Saved { path, extension: "mp4", content_type: "video/mp4", tracks })
 }
 
@@ -452,4 +591,25 @@ async fn watch_network(page: &Page) -> Result<Arc<Mutex<Seen>>> {
         }
     });
     Ok(seen)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_ffprobe_tracks() {
+        let init_segment = "codec_name=h264|codec_type=video|disposition:attached_pic=0\nduration=N/A";
+        assert_eq!(parse_probe(init_segment).seconds, 0.0);
+
+        let video = "codec_name=vp9|codec_type=video|disposition:attached_pic=0\n\
+                     codec_name=aac|codec_type=audio|disposition:attached_pic=0\nduration=12.5";
+        let expected = Tracks { video: true, audio: true, seconds: 12.5, h264: false, aac: true };
+        assert_eq!(parse_probe(video), expected);
+
+        let song = "codec_name=mp3|codec_type=audio|disposition:attached_pic=0\n\
+                    codec_name=mjpeg|codec_type=video|disposition:attached_pic=1\nduration=3";
+        let tracks = parse_probe(song);
+        assert!(tracks.audio && !tracks.video && !tracks.complete());
+    }
 }

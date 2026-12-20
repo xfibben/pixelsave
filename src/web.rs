@@ -2,18 +2,21 @@ use std::{net::IpAddr, path::PathBuf, sync::Arc};
 
 use axum::{
     Json, Router,
+    body::{Body, Bytes},
     extract::{Path, Query, Request, State, rejection::JsonRejection},
     http::{
         HeaderMap, HeaderValue, StatusCode,
-        header::{CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_TYPE, X_CONTENT_TYPE_OPTIONS},
+        header::{CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_TYPE, RANGE, X_CONTENT_TYPE_OPTIONS},
     },
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{get, post},
 };
+use futures::StreamExt;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Deserialize;
 use serde_json::json;
-use tokio::sync::Notify;
+use tokio::{fs::File, sync::Notify};
+use tokio_util::io::ReaderStream;
 use tower::ServiceExt;
 use tower_http::services::ServeFile;
 use url::{Host, Url};
@@ -71,7 +74,7 @@ pub fn router(db: Db, queue: Arc<Notify>, files: PathBuf, gtm_id: Option<&str>) 
         .route("/app.js", get(|| asset("text/javascript; charset=utf-8", SCRIPT)))
         .route("/messages.json", get(|| asset("application/json", MESSAGES)))
         .route("/healthz", get(|| async { Json(json!({ "status": "ok" })) }))
-        .route("/api/v1/jobs", get(list_jobs).post(create_job))
+        .route("/api/v1/jobs", post(create_job))
         .route("/api/v1/jobs/{id}", get(get_job))
         .route("/api/v1/jobs/{id}/download", get(download))
         .with_state(App { db, queue, files })
@@ -118,27 +121,9 @@ async fn create_job(
         .ok()
         .and_then(|Json(body)| parse_source(&body.url))
         .ok_or(ApiError(StatusCode::UNPROCESSABLE_ENTITY, "La URL no es válida"))?;
-    let platform = media::detect_platform(&url);
-    if platform == "youtube" {
-        return Err(ApiError(StatusCode::UNPROCESSABLE_ENTITY, "Los enlaces de YouTube no son compatibles"));
-    }
-    let job = app.db.create(client, url.as_str(), platform)?;
+    let job = app.db.create(client, url.as_str(), media::detect_platform(&url))?;
     app.queue.notify_one();
     Ok((StatusCode::CREATED, Json(job)))
-}
-
-#[derive(Deserialize)]
-struct ListParams {
-    limit: Option<u32>,
-}
-
-async fn list_jobs(
-    State(app): State<App>,
-    headers: HeaderMap,
-    Query(params): Query<ListParams>,
-) -> ApiResult<Json<serde_json::Value>> {
-    let jobs = app.db.list(client_id(&headers)?, params.limit.unwrap_or(20).clamp(1, 100))?;
-    Ok(Json(json!({ "items": jobs })))
 }
 
 fn find(app: &App, id: &str, client: &str) -> ApiResult<Job> {
@@ -166,8 +151,38 @@ async fn download(
         return Err(ApiError(StatusCode::CONFLICT, "El archivo aún no está disponible"));
     };
 
-    let Ok(response) = ServeFile::new(app.files.join(&job.id)).oneshot(request).await;
-    let mut response = response.into_response();
+    let path = app.files.join(&job.id);
+    let mut response = if request.headers().contains_key(RANGE) {
+        // Peticiones parciales (reproductores, reanudaciones): se sirven sin borrar nada.
+        let Ok(response) = ServeFile::new(&path).oneshot(request).await;
+        response.into_response()
+    } else {
+        // Descarga completa: al enviar el ultimo byte se borran el archivo y el trabajo.
+        let file = File::open(&path).await.map_err(|_| ApiError(StatusCode::NOT_FOUND, "El archivo ya no existe"))?;
+        let length = file.metadata().await.map_err(|_| ApiError(StatusCode::NOT_FOUND, "El archivo ya no existe"))?.len();
+        let (db, id) = (app.db.clone(), job.id.clone());
+        // hyper deja de leer el cuerpo al llegar a Content-Length, sin esperar al final del stream:
+        // por eso se cuentan los bytes enviados en vez de esperar a que se acabe.
+        let mut sent = 0;
+        let body = ReaderStream::new(file).map(move |chunk: std::io::Result<Bytes>| {
+            if let Ok(bytes) = &chunk {
+                sent += bytes.len() as u64;
+                if sent == length {
+                    let (db, id, path) = (db.clone(), id.clone(), path.clone());
+                    tokio::spawn(async move {
+                        let _ = tokio::fs::remove_file(&path).await;
+                        if let Err(error) = db.delete(&id) {
+                            tracing::error!("no se pudo borrar el trabajo {id}: {error}");
+                        }
+                    });
+                }
+            }
+            chunk
+        });
+        let mut response = Body::from_stream(body).into_response();
+        response.headers_mut().insert(CONTENT_LENGTH, HeaderValue::from(length));
+        response
+    };
     if response.status() == StatusCode::NOT_FOUND {
         return Err(ApiError(StatusCode::NOT_FOUND, "El archivo ya no existe"));
     }

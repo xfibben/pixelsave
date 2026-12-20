@@ -49,7 +49,8 @@ async fn main() -> Result<()> {
     for _ in 0..config.workers {
         tokio::spawn(work(db.clone(), downloader.clone(), queue.clone(), temp.clone(), files.clone()));
     }
-    tokio::spawn(purge_expired(db.clone(), config.max_job_age, files.clone()));
+    tokio::spawn(purge_expired(db.clone(), config.retention, files.clone()));
+    tokio::spawn(update_ytdlp());
 
     let listener = TcpListener::bind(("0.0.0.0", config.port)).await?;
     tracing::info!("PixelSave escuchando en el puerto {}", config.port);
@@ -65,9 +66,9 @@ async fn main() -> Result<()> {
     Ok(())
 }
 
-async fn purge_expired(db: Db, max_age: chrono::Duration, files: PathBuf) {
+async fn purge_expired(db: Db, retention: chrono::Duration, files: PathBuf) {
     loop {
-        match db.purge_before(Utc::now() - max_age) {
+        match db.purge_before(Utc::now() - retention) {
             Ok(ids) => {
                 for id in ids {
                     let _ = fs::remove_file(files.join(id)).await;
@@ -75,7 +76,21 @@ async fn purge_expired(db: Db, max_age: chrono::Duration, files: PathBuf) {
             }
             Err(error) => tracing::error!("no se pudieron purgar los trabajos: {error}"),
         }
-        tokio::time::sleep(Duration::from_secs(60)).await;
+        tokio::time::sleep(Duration::from_secs(30)).await;
+    }
+}
+
+/// YouTube cambia a menudo y solo la ultima version de yt-dlp le sigue el paso.
+async fn update_ytdlp() {
+    loop {
+        match tokio::process::Command::new("yt-dlp").arg("-U").output().await {
+            Ok(output) => {
+                let text = String::from_utf8_lossy(&output.stdout);
+                tracing::info!("yt-dlp: {}", text.lines().last().unwrap_or_default());
+            }
+            Err(error) => tracing::warn!("no se pudo actualizar yt-dlp: {error}"),
+        }
+        tokio::time::sleep(Duration::from_secs(24 * 3600)).await;
     }
 }
 

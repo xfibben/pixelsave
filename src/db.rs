@@ -115,15 +115,6 @@ impl Db {
         )
     }
 
-    pub fn list(&self, client_id: &str, limit: u32) -> Result<Vec<Job>> {
-        self.conn()
-            .prepare(&format!(
-                "SELECT {COLUMNS} FROM jobs WHERE client_id = ?1 ORDER BY created_at DESC LIMIT ?2"
-            ))?
-            .query_map(params![client_id, limit], read_job)?
-            .collect()
-    }
-
     pub fn get(&self, id: &str, client_id: &str) -> Result<Option<Job>> {
         self.conn()
             .query_row(
@@ -177,10 +168,15 @@ impl Db {
         Ok(())
     }
 
-    /// Borra los trabajos caducados y devuelve sus ids para eliminar los archivos.
+    pub fn delete(&self, id: &str) -> Result<()> {
+        self.conn().execute("DELETE FROM jobs WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    /// Borra los trabajos terminados antes de `cutoff` y devuelve sus ids para eliminar los archivos.
     pub fn purge_before(&self, cutoff: DateTime<Utc>) -> Result<Vec<String>> {
         self.conn()
-            .prepare("DELETE FROM jobs WHERE created_at < ?1 AND status <> 'processing' RETURNING id")?
+            .prepare("DELETE FROM jobs WHERE status IN ('completed', 'failed') AND completed_at < ?1 RETURNING id")?
             .query_map([stamp(cutoff)], |row| row.get(0))?
             .collect()
     }
@@ -208,11 +204,12 @@ mod tests {
         assert_eq!(db.claim_next().unwrap().unwrap().id, second.id);
         let file = FinishedFile { title: "t".into(), filename: "t.mp4".into(), content_type: "video/mp4".into(), size: 9 };
         db.complete(&second.id, &file).unwrap();
-        let done = &db.list("b", 20).unwrap()[0];
+        let done = db.get(&second.id, "b").unwrap().unwrap();
         assert_eq!(done.file_size_bytes, Some(9));
         assert!(done.download_url.is_some());
         assert!(db.claim_next().unwrap().is_none());
 
         assert_eq!(db.purge_before(Utc::now()).unwrap().len(), 2);
+        db.delete(&second.id).unwrap();
     }
 }
