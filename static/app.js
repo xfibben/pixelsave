@@ -1,6 +1,7 @@
 const LOCALES = ["es", "en", "pt"];
 const FILTERS = ["all", "queued", "processing", "completed", "failed"];
 const POLL_MS = 5000;
+const ACTIVE_POLL_MS = 1500;
 
 const $ = (id) => document.getElementById(id);
 const messages = await (await fetch("/messages.json")).json();
@@ -10,6 +11,9 @@ let locale = detectLocale();
 let filter = "all";
 let jobs = [];
 let submitting = false;
+// Descarga pedida en esta visita: se muestra bajo el campo y se baja sola al terminar.
+let currentId = null;
+let autoDownload = false;
 
 const t = (path) => path.split(".").reduce((node, key) => node?.[key], messages[locale]);
 
@@ -76,7 +80,19 @@ async function loadJobs() {
   if (JSON.stringify(items) !== JSON.stringify(jobs)) {
     jobs = items;
     renderJobs();
+    const current = jobs.find((job) => job.id === currentId);
+    if (autoDownload && current?.download_url) {
+      autoDownload = false;
+      $("current").querySelector(".download").click();
+    }
   }
+}
+
+const isActive = (job) => job.status === "queued" || job.status === "processing";
+
+async function poll() {
+  await loadJobs().catch(() => {});
+  setTimeout(poll, jobs.some(isActive) ? ACTIVE_POLL_MS : POLL_MS);
 }
 
 function jobCard(job) {
@@ -108,6 +124,10 @@ function jobCard(job) {
 }
 
 function renderJobs() {
+  const current = jobs.find((job) => job.id === currentId);
+  $("current").hidden = !current;
+  $("current").replaceChildren(...(current ? [jobCard(current)] : []));
+
   const query = $("search").value.trim().toLowerCase();
   const visible = jobs.filter(
     (job) =>
@@ -177,6 +197,8 @@ $("form").addEventListener("submit", async (event) => {
       const payload = await response?.json().catch(() => null);
       throw new Error(payload?.detail ?? t("errors.createJob"));
     }
+    currentId = (await response.json()).id;
+    autoDownload = true;
     $("url").value = "";
     await loadJobs();
   } catch (error) {
@@ -189,4 +211,4 @@ $("form").addEventListener("submit", async (event) => {
 
 render();
 loadJobs().catch((error) => showError(error.message));
-setInterval(() => loadJobs().catch(() => {}), POLL_MS);
+setTimeout(poll, ACTIVE_POLL_MS);

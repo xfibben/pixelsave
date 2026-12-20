@@ -53,7 +53,7 @@ docker build --target test .
 ## Limitaciones
 
 - Solo contenido publico. Para plataformas que exigen sesion se puede aportar un `cookies.txt` (ver `.env.example`).
-- YouTube no funciona: no entrega el video como archivo ni como stream HLS/DASH.
+- YouTube no funciona: no entrega el video como archivo ni como stream HLS/DASH. La API rechaza esos enlaces.
 - Las plataformas cambian y bloquean a menudo el acceso automatizado: un enlace concreto puede fallar.
 - No hay autenticacion ni limite de peticiones. El identificador de cliente separa historiales, no es una medida de seguridad.
 - Los trabajos y archivos caducan a las 24 horas.

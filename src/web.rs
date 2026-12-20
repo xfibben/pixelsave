@@ -118,7 +118,11 @@ async fn create_job(
         .ok()
         .and_then(|Json(body)| parse_source(&body.url))
         .ok_or(ApiError(StatusCode::UNPROCESSABLE_ENTITY, "La URL no es válida"))?;
-    let job = app.db.create(client, url.as_str(), media::detect_platform(&url))?;
+    let platform = media::detect_platform(&url);
+    if platform == "youtube" {
+        return Err(ApiError(StatusCode::UNPROCESSABLE_ENTITY, "Los enlaces de YouTube no son compatibles"));
+    }
+    let job = app.db.create(client, url.as_str(), platform)?;
     app.queue.notify_one();
     Ok((StatusCode::CREATED, Json(job)))
 }

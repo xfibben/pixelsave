@@ -230,6 +230,36 @@ input::placeholder {
   color: #ffd9dc;
 }
 
+.current {
+  position: relative;
+  margin-top: 12px;
+  text-align: left;
+}
+
+.status.queued::before,
+.status.processing::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status::before {
+    animation: none;
+  }
+}
+
 .helpers {
   display: flex;
   flex-wrap: wrap;
