@@ -82,7 +82,7 @@ main {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 24px 32px;
+  padding: 16px 32px;
 }
 
 .brand {
@@ -126,9 +126,9 @@ h2 {
 
 h1 {
   max-width: 960px;
-  margin: 40px auto 0;
+  margin: 8px auto 0;
   padding: 0 16px;
-  font-size: clamp(46px, 9vw, 96px);
+  font-size: clamp(40px, min(7vw, 9vh), 80px);
 }
 
 h2 {
@@ -137,7 +137,7 @@ h2 {
 
 .lead {
   max-width: 600px;
-  margin: 24px auto 0;
+  margin: 16px auto 0;
   padding: 0 16px;
   color: var(--muted);
   font-size: clamp(17px, 2vw, 21px);
@@ -147,8 +147,8 @@ h2 {
 
 .stage {
   position: relative;
-  min-height: clamp(380px, 46vw, 560px);
-  margin-top: 48px;
+  min-height: clamp(320px, 40vw, 480px);
+  margin-top: 32px;
   padding: 16px;
   border-radius: 48px;
   overflow: hidden;
@@ -408,11 +408,16 @@ input::placeholder {
   }
 
   h1 {
-    margin-top: 32px;
+    margin-top: 4px;
+  }
+
+  .hero .lead {
+    display: none;
   }
 
   .stage {
-    margin-top: 32px;
+    min-height: 300px;
+    margin-top: 20px;
     padding: 8px;
     border-radius: 34px;
   }

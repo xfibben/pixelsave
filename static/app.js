@@ -125,8 +125,10 @@ function jobCard(job) {
 
 function renderJobs() {
   const current = jobs.find((job) => job.id === currentId);
+  const appearing = current && $("current").hidden;
   $("current").hidden = !current;
   $("current").replaceChildren(...(current ? [jobCard(current)] : []));
+  if (appearing) $("current").scrollIntoView({ block: "nearest", behavior: "smooth" });
 
   const query = $("search").value.trim().toLowerCase();
   const visible = jobs.filter(
@@ -182,8 +184,17 @@ function render() {
 }
 
 $("search").addEventListener("input", renderJobs);
+// Pegar un enlace en el campo vacio basta para empezar, sin pulsar el boton.
+$("url").addEventListener("paste", (event) => {
+  const text = event.clipboardData.getData("text").trim();
+  if ($("url").value.trim() || !/^https?:\/\/\S+$/i.test(text)) return;
+  event.preventDefault();
+  $("url").value = text;
+  $("form").requestSubmit();
+});
 $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (submitting) return;
   submitting = true;
   showError(null);
   renderSubmit();
