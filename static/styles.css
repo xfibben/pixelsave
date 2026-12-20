@@ -55,6 +55,15 @@ input {
   margin-bottom: 18px;
 }
 
+/* La cabecera queda sobre la parte negra del degradado. */
+.topbar .eyebrow {
+  color: #bdbdbd;
+}
+
+.topbar .app-title {
+  color: #ffffff;
+}
+
 .brand-cluster {
   display: flex;
   align-items: center;

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PixelSave</title>
+    <meta name="description" content="Descarga videos y audios publicos a partir de su enlace." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/styles.css" />
+    {{GTM}}
+    <script src="/app.js" type="module"></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="topbar">
+        <div class="brand-cluster">
+          <div class="brand-mark">PS</div>
+          <div>
+            <p class="eyebrow" data-t="tagline"></p>
+            <h1 class="app-title" data-t="appName">PixelSave</h1>
+          </div>
+        </div>
+        <div class="language-switcher" id="languages" role="group"></div>
+      </header>
+
+      <section class="hero-card">
+        <p class="hero-title" data-t="heroTitle"></p>
+        <p class="hero-description" data-t="heroDescription"></p>
+        <form class="hero-form" id="form">
+          <input class="hero-input" id="url" type="url" required data-placeholder="composer.placeholder" />
+          <button class="primary-button hero-button" id="submit" type="submit"></button>
+        </form>
+        <p class="hero-helper" data-t="composer.description"></p>
+        <div class="helper-list" id="helpers"></div>
+        <p class="error-banner" id="error" role="alert" hidden></p>
+      </section>
+
+      <section class="history-section">
+        <div class="history-header">
+          <h2 data-t="history.title"></h2>
+          <p data-t="history.description"></p>
+        </div>
+        <div class="history-toolbar">
+          <input class="search-input" id="search" type="search" data-placeholder="history.searchPlaceholder" />
+          <div class="filter-group" id="filters" role="group"></div>
+        </div>
+        <div class="jobs-list" id="jobs"></div>
+      </section>
+    </main>
+  </body>
+</html>

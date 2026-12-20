@@ -1,64 +1,61 @@
 # PixelSave
 
-MVP dockerizado para gestionar descargas de medios publicos mediante jobs en segundo plano.
-
-## Stack
-
-- `web`: Next.js 15.5.2 + React 19.1.1
-- `api`: FastAPI 0.136.1
-- `worker`: RQ 2.8.0 + Playwright Chromium + `ffmpeg`
-- `redis`: cola de jobs
-- `postgres`: persistencia
-- `minio`: almacenamiento S3-compatible
+Descarga videos y audios publicos a partir de su enlace. Un solo binario en Rust, en un solo contenedor.
 
 ## Arranque
-
-1. Copia variables base:
-
-```bash
-cp .env.example .env
-```
-
-2. Levanta todo:
 
 ```bash
 docker compose up --build
 ```
 
-## URLs
+Abre `http://localhost:1234`. No hace falta configurar nada; para cambiar algo, copia `.env.example` a `.env`.
 
-- Web: `http://localhost:3000`
-- API: `http://localhost:8000`
-- MinIO Console: `http://localhost:9001`
+## Que hay dentro del contenedor
 
-## Endpoints principales
+| Pieza | Implementacion |
+| --- | --- |
+| Web y API | axum; HTML, CSS y JS van embebidos en el binario (`static/`) |
+| Cola y datos | SQLite, en `/data/pixelsave.db` |
+| Workers | tareas de Tokio dentro del mismo proceso |
+| Archivos | disco, en `/data/files` |
+| Deteccion de videos | Chromium headless controlado desde Rust |
+| Streams HLS/DASH | `ffmpeg` |
 
-- `POST /api/v1/jobs`
-- `GET /api/v1/jobs`
-- `GET /api/v1/jobs/{job_id}`
-- `GET /api/v1/jobs/{job_id}/download`
+Todo lo persistente esta en el volumen `pixelsave_data`, montado en `/data`.
 
-## Limitaciones del MVP
+## Como resuelve un enlace
 
-- Solo pensado para contenido publico.
-- No maneja login interactivo ni cookies de navegador del host.
-- Se puede configurar un `cookies.txt` opcional via `YT_DLP_COOKIES_FILE`, `YT_DLP_COOKIES_TEXT` o `YT_DLP_COOKIES_BASE64`.
-- No hay autenticacion ni rate limiting todavia.
-- La separacion por "usuario" es por navegador/dispositivo mediante un identificador local persistente.
-- Los jobs y archivos expiran a las 24 horas.
+1. Si el enlace ya apunta a un archivo o manifest, lo descarga directamente.
+2. Si no, abre la pagina en Chromium y reune candidatos: elementos `<video>`, metadatos, trafico de red y URLs dentro de JSON o scripts.
+3. Los prueba en orden. Los archivos se bajan por HTTP y los streams con `ffmpeg`.
+4. Solo da por bueno un archivo si `ffprobe` encuentra en el audio o video.
 
-## Resolver de Medios
+Todo el trafico saliente pasa por un proxy interno (`src/proxy.rs`) que rechaza IPs privadas, para que nadie use el servicio para alcanzar tu red.
 
-- Todas las plataformas pasan por un resolver basado en Chromium headless con Playwright.
-- El resolver intenta detectar URLs directas de video/audio y manifests HLS/DASH desde el DOM y desde las respuestas de red.
-- Si detecta un archivo directo, lo descarga por HTTP.
-- Si detecta un stream `.m3u8` o `.mpd`, lo materializa con `ffmpeg`.
-- Si una plataforma exige login o limita la IP, revisa estas variables:
-  - `YT_DLP_COOKIES_FILE`, `YT_DLP_COOKIES_TEXT` o `YT_DLP_COOKIES_BASE64`
-  - `YT_DLP_PROXY`
-  - `BROWSER_TIMEOUT_SECONDS`
-  - `BROWSER_WAIT_AFTER_LOAD_MS`
+## API
 
-## Nota de cumplimiento
+Las rutas piden la cabecera `X-Client-Id`; la descarga la recibe como `?client_id=`.
 
-Meta y X imponen restricciones al acceso automatizado y a la redistribucion de contenido. Antes de publicar esto, revisa terminos, permisos y uso legitimo por plataforma.
+- `POST /api/v1/jobs` con `{"url": "..."}`
+- `GET /api/v1/jobs?limit=20`
+- `GET /api/v1/jobs/{id}`
+- `GET /api/v1/jobs/{id}/download`
+- `GET /healthz`
+
+## Desarrollo
+
+No hace falta tener Rust instalado:
+
+```bash
+docker build --target test .
+```
+
+## Limitaciones
+
+- Solo contenido publico. Para plataformas que exigen sesion se puede aportar un `cookies.txt` (ver `.env.example`).
+- YouTube no funciona: no entrega el video como archivo ni como stream HLS/DASH.
+- Las plataformas cambian y bloquean a menudo el acceso automatizado: un enlace concreto puede fallar.
+- No hay autenticacion ni limite de peticiones. El identificador de cliente separa historiales, no es una medida de seguridad.
+- Los trabajos y archivos caducan a las 24 horas.
+
+Antes de publicarlo, revisa los terminos de cada plataforma y los permisos sobre el contenido.
