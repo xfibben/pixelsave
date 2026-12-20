@@ -39,6 +39,13 @@ No se guarda ninguna lista de descargas. En cuanto el archivo se descarga entero
 
 Todo el trafico saliente pasa por un proxy interno (`src/proxy.rs`) que rechaza IPs privadas, para que nadie use el servicio para alcanzar tu red.
 
+## Buscadores (SEO)
+
+- Titulo, descripcion, Open Graph y Twitter Card para que el enlace se vea bien al compartirlo (`static/og.png`).
+- Datos estructurados `WebApplication` y `FAQPage`, y una seccion de preguntas frecuentes visible.
+- `robots.txt` y `sitemap.xml` generados con la direccion del sitio.
+- La direccion sale de `PUBLIC_URL` (por ejemplo `https://midominio.com`) o, si esta vacia, de cada peticion.
+
 ## API
 
 Las rutas piden la cabecera `X-Client-Id`; la descarga la recibe como `?client_id=`.

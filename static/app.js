@@ -159,6 +159,11 @@ function render() {
     ),
   );
   $("helpers").replaceChildren(...t("composer.helperItems").map((item) => el("li", "", item)));
+  $("faq").replaceChildren(
+    ...t("faq.items").map(({ q, a }) => el("details", "", el("summary", "", q), el("p", "", a))),
+  );
+  document.title = t("seo.title");
+  document.querySelector('meta[name="description"]').content = t("seo.description");
   renderSubmit();
   renderCurrent();
 }

@@ -274,6 +274,70 @@ input::placeholder {
   list-style: none;
 }
 
+/* Preguntas frecuentes */
+
+.faq {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 40px 16px 96px;
+}
+
+.faq h2 {
+  margin: 0 0 32px;
+  text-align: center;
+}
+
+.faq-items {
+  display: grid;
+  gap: 8px;
+}
+
+.faq details {
+  border-radius: 28px;
+  background: var(--panel);
+}
+
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 28px;
+  font-size: 18px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary::after {
+  content: "+";
+  flex: none;
+  color: var(--muted);
+  font-size: 24px;
+  line-height: 1;
+  transition: transform 0.2s;
+}
+
+.faq details[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.faq summary:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: -2px;
+  border-radius: 28px;
+}
+
+.faq details p {
+  margin: 0;
+  padding: 0 28px 24px;
+  color: var(--muted);
+}
+
 /* Resultado */
 
 .job {

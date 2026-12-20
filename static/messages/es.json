@@ -1,8 +1,8 @@
 {
   "appName": "PixelSave",
   "tagline": "Descargas simples para tu navegador",
-  "heroTitle": "Pega tu enlace y descarga.",
-  "heroDescription": "Guarda videos y audios públicos en pocos pasos. Pega el enlace y listo.",
+  "heroTitle": "Descarga videos de cualquier red.",
+  "heroDescription": "Pega el enlace de YouTube, Instagram, TikTok, X o Facebook y llévate el MP4. Gratis y sin registro.",
   "language": {
     "label": "Idioma",
     "es": "ES",
@@ -31,5 +31,38 @@
     "failed": "Fallido",
     "downloaded": "Descargado"
   },
-  "download": "Descargar archivo"
+  "download": "Descargar archivo",
+  "seo": {
+    "title": "Descargar videos de YouTube, Instagram, TikTok y X gratis | PixelSave",
+    "description": "Descarga videos de YouTube, Instagram, TikTok, X (Twitter) y Facebook en MP4, gratis y sin registro. Pega el enlace y el video se guarda al momento."
+  },
+  "faq": {
+    "title": "Preguntas frecuentes",
+    "items": [
+      {
+        "q": "¿De qué páginas puedo descargar videos?",
+        "a": "De YouTube, Instagram (reels y videos públicos), TikTok, X (Twitter), Facebook y de cualquier web con un video público o un enlace directo a MP4, WebM o M3U8."
+      },
+      {
+        "q": "¿Cómo descargo un video?",
+        "a": "Copia el enlace del video, pégalo en el campo de arriba y la descarga empieza sola. En unos segundos el archivo se guarda en tu dispositivo."
+      },
+      {
+        "q": "¿Es gratis? ¿Tengo que registrarme?",
+        "a": "Es gratis y no hace falta cuenta ni instalar nada. Funciona en el navegador del móvil y del ordenador."
+      },
+      {
+        "q": "¿En qué formato se descarga?",
+        "a": "En MP4 con H.264 y AAC, el formato que se reproduce en cualquier móvil, ordenador o televisor."
+      },
+      {
+        "q": "¿Guardáis mis descargas?",
+        "a": "No. No hay historial y el archivo se borra del servidor en cuanto termina de descargarse."
+      },
+      {
+        "q": "¿Puedo descargar videos privados?",
+        "a": "No, solo contenido público. Descarga únicamente lo que tengas derecho a guardar y respeta los derechos de autor."
+      }
+    ]
+  }
 }

@@ -8,6 +8,8 @@ pub struct Config {
     pub port: u16,
     pub data_dir: PathBuf,
     pub gtm_id: Option<String>,
+    /// Direccion publica del sitio (https://midominio.com) para la URL canonica y el sitemap.
+    pub public_url: Option<String>,
     pub workers: usize,
     /// Tiempo maximo que un archivo listo espera en el disco a que lo descarguen.
     pub retention: chrono::Duration,
@@ -67,10 +69,23 @@ impl Config {
             bail!("GTM_ID solo puede contener letras, numeros y guiones");
         }
 
+        let public_url = match var("PUBLIC_URL") {
+            Some(value) => {
+                let url = Url::parse(value.trim()).context("PUBLIC_URL no es una URL valida")?;
+                ensure!(
+                    matches!(url.scheme(), "http" | "https") && url.host_str().is_some() && url.query().is_none(),
+                    "PUBLIC_URL debe ser algo como https://midominio.com"
+                );
+                Some(url.as_str().trim_end_matches('/').to_owned())
+            }
+            None => None,
+        };
+
         Ok(Self {
             port: parse("PORT", 8080)?,
             data_dir: parse("DATA_DIR", PathBuf::from("/data"))?,
             gtm_id,
+            public_url,
             workers: parse("WORKER_CONCURRENCY", 2usize)?.max(1),
             retention: chrono::Duration::minutes(parse("FILE_RETENTION_MINUTES", 15u32)?.into()),
             job_timeout: Duration::from_secs(parse("JOB_TIMEOUT_SECONDS", 600)?),

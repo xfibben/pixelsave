@@ -10,6 +10,8 @@ services:
     environment:
       # Vacio (GTM_ID=) desactiva Google Tag Manager.
       GTM_ID: ${GTM_ID-GTM-K4HVCB39}
+      # Tu dominio (https://midominio.com) para buscadores; vacio se deduce de cada peticion.
+      PUBLIC_URL: ${PUBLIC_URL:-}
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
       FILE_RETENTION_MINUTES: ${FILE_RETENTION_MINUTES:-15}
       MAX_FILE_SIZE_MB: ${MAX_FILE_SIZE_MB:-2048}

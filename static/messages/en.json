@@ -1,8 +1,8 @@
 {
   "appName": "PixelSave",
   "tagline": "Simple downloads for your browser",
-  "heroTitle": "Paste your link and download.",
-  "heroDescription": "Save public videos and audio in a few steps. Paste the link and you're done.",
+  "heroTitle": "Download videos from any network.",
+  "heroDescription": "Paste a YouTube, Instagram, TikTok, X or Facebook link and get the MP4. Free, no sign-up.",
   "language": {
     "label": "Language",
     "es": "ES",
@@ -31,5 +31,38 @@
     "failed": "Failed",
     "downloaded": "Downloaded"
   },
-  "download": "Download file"
+  "download": "Download file",
+  "seo": {
+    "title": "Download YouTube, Instagram, TikTok and X videos for free | PixelSave",
+    "description": "Download videos from YouTube, Instagram, TikTok, X (Twitter) and Facebook as MP4, free and without signing up. Paste the link and the video is saved right away."
+  },
+  "faq": {
+    "title": "Frequently asked questions",
+    "items": [
+      {
+        "q": "Which sites can I download videos from?",
+        "a": "YouTube, Instagram (public reels and videos), TikTok, X (Twitter), Facebook and any website with a public video or a direct MP4, WebM or M3U8 link."
+      },
+      {
+        "q": "How do I download a video?",
+        "a": "Copy the video link, paste it in the field above and the download starts by itself. In a few seconds the file is saved to your device."
+      },
+      {
+        "q": "Is it free? Do I need an account?",
+        "a": "It's free, with no account and nothing to install. It works in your phone or computer browser."
+      },
+      {
+        "q": "What format do I get?",
+        "a": "MP4 with H.264 and AAC, which plays on any phone, computer or TV."
+      },
+      {
+        "q": "Do you keep my downloads?",
+        "a": "No. There is no history and the file is deleted from the server as soon as it finishes downloading."
+      },
+      {
+        "q": "Can I download private videos?",
+        "a": "No, only public content. Only download what you have the right to keep and respect copyright."
+      }
+    ]
+  }
 }

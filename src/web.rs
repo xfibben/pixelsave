@@ -30,6 +30,10 @@ const INDEX: &str = include_str!("../static/index.html");
 const GTM: &str = include_str!("../static/gtm.html");
 const STYLES: &str = include_str!("../static/styles.css");
 const SCRIPT: &str = include_str!("../static/app.js");
+const FAVICON: &str = include_str!("../static/favicon.svg");
+const FAVICON_PNG: &[u8] = include_bytes!("../static/favicon.png");
+const SOCIAL_IMAGE: &[u8] = include_bytes!("../static/og.png");
+const MANIFEST: &str = include_str!("../static/site.webmanifest");
 const MESSAGES: &str = concat!(
     "{\"es\":",
     include_str!("../static/messages/es.json"),
@@ -64,12 +68,46 @@ impl From<rusqlite::Error> for ApiError {
 
 type ApiResult<T> = Result<T, ApiError>;
 
-pub fn router(db: Db, queue: Arc<Notify>, files: PathBuf, gtm_id: Option<&str>) -> Router {
+pub fn router(db: Db, queue: Arc<Notify>, files: PathBuf, gtm_id: Option<&str>, site: Option<String>) -> Router {
     let gtm = gtm_id.map(|id| GTM.replace("{{GTM_ID}}", id)).unwrap_or_default();
-    let index = INDEX.replace("{{GTM}}", &gtm);
+    let index: Arc<str> = INDEX.replace("{{GTM}}", &gtm).into();
+    let site: Option<Arc<str>> = site.map(Into::into);
+    let site_url = move |headers: &HeaderMap| site.as_deref().map_or_else(|| site_from_request(headers), str::to_owned);
+    let (index_site, robots_site, sitemap_site) = (site_url.clone(), site_url.clone(), site_url);
 
     Router::new()
-        .route("/", get(move || asset("text/html; charset=utf-8", index.clone())))
+        .route(
+            "/",
+            get(move |headers: HeaderMap| {
+                let page = index.replace("{{SITE_URL}}", &index_site(&headers));
+                asset("text/html; charset=utf-8", page)
+            }),
+        )
+        .route(
+            "/robots.txt",
+            get(move |headers: HeaderMap| {
+                let site = robots_site(&headers);
+                asset("text/plain; charset=utf-8", format!("User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {site}/sitemap.xml\n"))
+            }),
+        )
+        .route(
+            "/sitemap.xml",
+            get(move |headers: HeaderMap| {
+                let site = sitemap_site(&headers);
+                let body = format!(
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
+                     <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n\
+                     <url><loc>{site}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n\
+                     </urlset>\n"
+                );
+                asset("application/xml; charset=utf-8", body)
+            }),
+        )
+        .route("/favicon.svg", get(|| image("image/svg+xml", FAVICON.as_bytes())))
+        .route("/favicon.ico", get(|| image("image/png", FAVICON_PNG)))
+        .route("/favicon.png", get(|| image("image/png", FAVICON_PNG)))
+        .route("/og.png", get(|| image("image/png", SOCIAL_IMAGE)))
+        .route("/site.webmanifest", get(|| asset("application/manifest+json", MANIFEST)))
         .route("/styles.css", get(|| asset("text/css; charset=utf-8", STYLES)))
         .route("/app.js", get(|| asset("text/javascript; charset=utf-8", SCRIPT)))
         .route("/messages.json", get(|| asset("application/json", MESSAGES)))
@@ -82,6 +120,26 @@ pub fn router(db: Db, queue: Arc<Notify>, files: PathBuf, gtm_id: Option<&str>) 
 
 async fn asset(content_type: &'static str, body: impl IntoResponse) -> Response {
     ([(CONTENT_TYPE, content_type), (CACHE_CONTROL, "no-cache")], body).into_response()
+}
+
+async fn image(content_type: &'static str, body: &'static [u8]) -> Response {
+    ([(CONTENT_TYPE, content_type), (CACHE_CONTROL, "public, max-age=86400")], body).into_response()
+}
+
+/// Sin PUBLIC_URL, la direccion se deduce de la peticion: el Host y el protocolo que indique
+/// el proxy de delante (Traefik en Dokploy). Solo se aceptan caracteres de un nombre de host,
+/// porque el valor acaba dentro del HTML.
+fn site_from_request(headers: &HeaderMap) -> String {
+    let header = |name| headers.get(name).and_then(|value: &HeaderValue| value.to_str().ok());
+    let host = header("host")
+        .filter(|host| !host.is_empty() && host.len() <= 253)
+        .filter(|host| host.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':' | '[' | ']')))
+        .unwrap_or("localhost");
+    let scheme = match header("x-forwarded-proto").and_then(|value| value.split(',').next()).map(str::trim) {
+        Some("https") => "https",
+        _ => "http",
+    };
+    format!("{scheme}://{host}")
 }
 
 fn valid_client_id(value: Option<&str>) -> ApiResult<&str> {
@@ -199,6 +257,17 @@ async fn download(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn site_url_comes_from_the_proxy_headers() {
+        let mut headers = HeaderMap::new();
+        headers.insert("host", HeaderValue::from_static("pixelsave.com"));
+        headers.insert("x-forwarded-proto", HeaderValue::from_static("https"));
+        assert_eq!(site_from_request(&headers), "https://pixelsave.com");
+        headers.insert("host", HeaderValue::from_static("evil.com\"><script>"));
+        headers.remove("x-forwarded-proto");
+        assert_eq!(site_from_request(&headers), "http://localhost");
+    }
 
     #[test]
     fn rejects_unsafe_sources() {

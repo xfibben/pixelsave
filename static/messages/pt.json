@@ -1,8 +1,8 @@
 {
   "appName": "PixelSave",
   "tagline": "Downloads simples para seu navegador",
-  "heroTitle": "Cole seu link e baixe.",
-  "heroDescription": "Salve vídeos e áudios públicos em poucos passos. Cole o link e pronto.",
+  "heroTitle": "Baixe vídeos de qualquer rede.",
+  "heroDescription": "Cole o link do YouTube, Instagram, TikTok, X ou Facebook e leve o MP4. Grátis e sem cadastro.",
   "language": {
     "label": "Idioma",
     "es": "ES",
@@ -31,5 +31,38 @@
     "failed": "Falhou",
     "downloaded": "Baixado"
   },
-  "download": "Baixar arquivo"
+  "download": "Baixar arquivo",
+  "seo": {
+    "title": "Baixar vídeos do YouTube, Instagram, TikTok e X grátis | PixelSave",
+    "description": "Baixe vídeos do YouTube, Instagram, TikTok, X (Twitter) e Facebook em MP4, grátis e sem cadastro. Cole o link e o vídeo é salvo na hora."
+  },
+  "faq": {
+    "title": "Perguntas frequentes",
+    "items": [
+      {
+        "q": "De quais sites posso baixar vídeos?",
+        "a": "Do YouTube, Instagram (reels e vídeos públicos), TikTok, X (Twitter), Facebook e de qualquer site com um vídeo público ou um link direto para MP4, WebM ou M3U8."
+      },
+      {
+        "q": "Como baixo um vídeo?",
+        "a": "Copie o link do vídeo, cole no campo acima e o download começa sozinho. Em poucos segundos o arquivo é salvo no seu dispositivo."
+      },
+      {
+        "q": "É grátis? Preciso me cadastrar?",
+        "a": "É grátis, sem conta e sem instalar nada. Funciona no navegador do celular e do computador."
+      },
+      {
+        "q": "Em que formato é baixado?",
+        "a": "Em MP4 com H.264 e AAC, o formato que toca em qualquer celular, computador ou TV."
+      },
+      {
+        "q": "Vocês guardam meus downloads?",
+        "a": "Não. Não há histórico e o arquivo é apagado do servidor assim que termina de ser baixado."
+      },
+      {
+        "q": "Posso baixar vídeos privados?",
+        "a": "Não, só conteúdo público. Baixe apenas o que você tem direito de guardar e respeite os direitos autorais."
+      }
+    ]
+  }
 }

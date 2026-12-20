@@ -54,7 +54,7 @@ async fn main() -> Result<()> {
 
     let listener = TcpListener::bind(("0.0.0.0", config.port)).await?;
     tracing::info!("PixelSave escuchando en el puerto {}", config.port);
-    axum::serve(listener, web::router(db, queue, files, config.gtm_id.as_deref()))
+    axum::serve(listener, web::router(db, queue, files, config.gtm_id.as_deref(), config.public_url.clone()))
         .with_graceful_shutdown(async {
             let mut terminate = tokio::signal::unix::signal(SignalKind::terminate()).expect("SIGTERM");
             tokio::select! {
