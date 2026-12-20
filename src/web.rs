@@ -117,7 +117,7 @@ async fn create_job(
     let url = payload
         .ok()
         .and_then(|Json(body)| parse_source(&body.url))
-        .ok_or(ApiError(StatusCode::UNPROCESSABLE_ENTITY, "La URL no es valida"))?;
+        .ok_or(ApiError(StatusCode::UNPROCESSABLE_ENTITY, "La URL no es válida"))?;
     let job = app.db.create(client, url.as_str(), media::detect_platform(&url))?;
     app.queue.notify_one();
     Ok((StatusCode::CREATED, Json(job)))
@@ -159,7 +159,7 @@ async fn download(
     // El navegador descarga con un enlace normal, que no puede llevar la cabecera X-Client-Id.
     let job = find(&app, &id, valid_client_id(params.client_id.as_deref())?)?;
     let (Some(filename), Some(content_type)) = (job.filename, job.content_type) else {
-        return Err(ApiError(StatusCode::CONFLICT, "El archivo aun no esta disponible"));
+        return Err(ApiError(StatusCode::CONFLICT, "El archivo aún no está disponible"));
     };
 
     let Ok(response) = ServeFile::new(app.files.join(&job.id)).oneshot(request).await;

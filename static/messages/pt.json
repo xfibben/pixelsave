@@ -2,7 +2,7 @@
   "appName": "PixelSave",
   "tagline": "Downloads simples para seu navegador",
   "heroTitle": "Cole seu link e baixe.",
-  "heroDescription": "Salve videos e audios publicos em poucos passos. Sem painel extra, apenas o link e seu historico.",
+  "heroDescription": "Salve vídeos e áudios públicos em poucos passos. Sem painel extra, apenas o link e seu histórico.",
   "language": {
     "label": "Idioma",
     "es": "ES",
@@ -10,27 +10,21 @@
     "pt": "PT"
   },
   "composer": {
-    "title": "Baixar conteudo",
-    "description": "Insira uma URL publica e aguarde o arquivo ficar pronto.",
     "placeholder": "Cole o link aqui",
     "submitIdle": "Baixar",
     "submitBusy": "Preparando download...",
     "helperItems": [
-      "Funciona melhor com links publicos.",
-      "Seu historico fica salvo apenas neste navegador.",
-      "Os arquivos expiram apos 24 horas."
+      "Funciona melhor com links públicos.",
+      "Seu histórico fica salvo apenas neste navegador.",
+      "Os arquivos expiram após 24 horas."
     ]
   },
   "history": {
-    "title": "Historico",
+    "title": "Histórico",
     "description": "Seus downloads recentes neste navegador.",
-    "empty": "Ainda nao ha downloads neste dispositivo.",
+    "empty": "Ainda não há downloads neste dispositivo.",
     "download": "Baixar arquivo",
-    "source": "Origem",
-    "size": "Tamanho",
-    "created": "Criado",
-    "status": "Status",
-    "searchPlaceholder": "Buscar no historico",
+    "searchPlaceholder": "Buscar no histórico",
     "filters": {
       "all": "Todos",
       "queued": "Na fila",
@@ -40,15 +34,15 @@
     }
   },
   "errors": {
-    "loadJobs": "Nao foi possivel carregar o historico",
-    "createJob": "Nao foi possivel criar o download",
+    "loadJobs": "Não foi possível carregar o histórico",
+    "createJob": "Não foi possível criar o download",
     "unexpected": "Erro inesperado",
-    "missingClientId": "Nao foi possivel identificar este navegador"
+    "missingClientId": "Não foi possível identificar este navegador"
   },
   "statusLabels": {
     "queued": "Na fila",
     "processing": "Processando",
-    "completed": "Concluido",
+    "completed": "Concluído",
     "failed": "Falhou"
   }
 }

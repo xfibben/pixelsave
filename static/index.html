@@ -3,48 +3,70 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0d12" />
     <title>PixelSave</title>
-    <meta name="description" content="Descarga videos y audios publicos a partir de su enlace." />
+    <meta name="description" content="Descarga videos y audios públicos a partir de su enlace." />
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/styles.css" />
     {{GTM}}
     <script src="/app.js" type="module"></script>
   </head>
   <body>
-    <main class="page-shell">
-      <header class="topbar">
-        <div class="brand-cluster">
-          <div class="brand-mark">PS</div>
-          <div>
-            <p class="eyebrow" data-t="tagline"></p>
-            <h1 class="app-title" data-t="appName">PixelSave</h1>
-          </div>
-        </div>
-        <div class="language-switcher" id="languages" role="group"></div>
-      </header>
+    <p class="notice" data-t="tagline"></p>
 
-      <section class="hero-card">
-        <p class="hero-title" data-t="heroTitle"></p>
-        <p class="hero-description" data-t="heroDescription"></p>
-        <form class="hero-form" id="form">
-          <input class="hero-input" id="url" type="url" required data-placeholder="composer.placeholder" />
-          <button class="primary-button hero-button" id="submit" type="submit"></button>
-        </form>
-        <p class="hero-helper" data-t="composer.description"></p>
-        <div class="helper-list" id="helpers"></div>
-        <p class="error-banner" id="error" role="alert" hidden></p>
+    <main>
+      <section class="hero">
+        <header class="topbar">
+          <span class="brand" data-t="appName">PixelSave</span>
+          <div class="languages" id="languages" role="group"></div>
+        </header>
+
+        <h1 data-t="heroTitle"></h1>
+        <p class="lead" data-t="heroDescription"></p>
+
+        <div class="stage">
+          <svg class="scene" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="sky" x2="0" y2="1">
+                <stop offset="0" stop-color="#16325c" />
+                <stop offset=".45" stop-color="#5d7fae" />
+                <stop offset=".75" stop-color="#f0b48a" />
+                <stop offset="1" stop-color="#f7d9a8" />
+              </linearGradient>
+              <linearGradient id="lake" x2="0" y2="1">
+                <stop offset="0" stop-color="#d99b7d" />
+                <stop offset="1" stop-color="#1c3558" />
+              </linearGradient>
+            </defs>
+            <rect width="1200" height="560" fill="url(#sky)" />
+            <circle cx="800" cy="300" r="52" fill="#fff0cf" />
+            <path fill="#8d93b5" d="M0 350 130 250l70 45 130-125 95 100 65-40 130 120 120-70 110 60 150-130 110 95 90-55v200H0z" />
+            <path fill="#e9e6ee" d="m330 170 52 55-28-8-20 22-18-20-30 12zM1000 210l48 41-26-3-20 18-18-18-30 6z" />
+            <path fill="#4f5f8a" d="M0 400l150-85 120 70 160-100 150 105 130-55 170 75 140-90 180 85v95H0z" />
+            <rect y="440" width="1200" height="120" fill="url(#lake)" />
+            <path fill="#fff0cf" opacity=".5" d="M760 448h80v4h-80zM740 466h120v4H740zM765 486h70v4h-70zM725 508h150v4H725z" />
+            <path fill="#14233d" d="M0 560V410c90 10 150 45 240 52s150 32 240 98zM1200 560V440c-90 5-160 35-230 60s-110 40-150 60z" />
+          </svg>
+          <form class="composer" id="form">
+            <input id="url" type="url" required autocomplete="off" data-placeholder="composer.placeholder" />
+            <button id="submit" type="submit">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+            </button>
+          </form>
+          <p class="error" id="error" role="alert" hidden></p>
+        </div>
+
+        <ul class="helpers" id="helpers"></ul>
       </section>
 
-      <section class="history-section">
-        <div class="history-header">
-          <h2 data-t="history.title"></h2>
-          <p data-t="history.description"></p>
+      <section class="history">
+        <h2 data-t="history.title"></h2>
+        <p class="lead" data-t="history.description"></p>
+        <div class="toolbar">
+          <input id="search" type="search" data-placeholder="history.searchPlaceholder" />
+          <div class="filters" id="filters" role="group"></div>
         </div>
-        <div class="history-toolbar">
-          <input class="search-input" id="search" type="search" data-placeholder="history.searchPlaceholder" />
-          <div class="filter-group" id="filters" role="group"></div>
-        </div>
-        <div class="jobs-list" id="jobs"></div>
+        <div class="jobs" id="jobs"></div>
       </section>
     </main>
   </body>

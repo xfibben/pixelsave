@@ -169,7 +169,7 @@ impl Db {
         let now = stamp(Utc::now());
         let conn = self.conn();
         conn.execute(
-            "UPDATE jobs SET status = 'failed', error_message = 'El servidor se reinicio durante la descarga',
+            "UPDATE jobs SET status = 'failed', error_message = 'El servidor se reinició durante la descarga',
              updated_at = ?1, completed_at = ?1 WHERE status = 'processing' AND attempts >= 2",
             [&now],
         )?;

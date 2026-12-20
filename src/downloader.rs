@@ -128,7 +128,7 @@ impl Downloader {
     pub async fn run(&self, source: &Url, dir: &Path) -> Result<Download> {
         match timeout(self.config.job_timeout, self.resolve(source, dir)).await {
             Ok(result) => result,
-            Err(_) => bail!("La descarga supero el tiempo maximo permitido"),
+            Err(_) => bail!("La descarga superó el tiempo máximo permitido"),
         }
     }
 
@@ -176,7 +176,7 @@ impl Downloader {
         let user_agent = browser.user_agent().await?.replace("HeadlessChrome", "Chrome");
         let cookies = media::parse_cookies(&self.config.cookies);
         if !cookies.is_empty() {
-            browser.set_cookies(cookies).await.context("Las cookies configuradas no son validas")?;
+            browser.set_cookies(cookies).await.context("Las cookies configuradas no son válidas")?;
         }
 
         let mut tried = HashSet::new();
@@ -191,9 +191,9 @@ impl Downloader {
                 Ok(Ok(_)) => {}
                 Ok(Err(error)) => {
                     tracing::info!("error de navegacion: {error}");
-                    last_failure = Some("No se pudo abrir la pagina".to_owned());
+                    last_failure = Some("No se pudo abrir la página".to_owned());
                 }
-                Err(_) => last_failure = Some("La pagina tardo demasiado en cargar".to_owned()),
+                Err(_) => last_failure = Some("La página tardó demasiado en cargar".to_owned()),
             }
             tokio::time::sleep(self.config.browser_wait).await;
 
@@ -232,7 +232,7 @@ impl Downloader {
                     },
                     Err(error) => {
                         tracing::info!(host = url.host_str(), "candidato descartado: {error:#}");
-                        last_failure = Some(format!("Se detecto un video pero no se pudo descargar: {error}"));
+                        last_failure = Some(format!("Se detectó un video pero no se pudo descargar: {error}"));
                     }
                 }
             }
@@ -242,7 +242,7 @@ impl Downloader {
             }
         }
         bail!(last_failure.unwrap_or_else(|| {
-            "No se encontro ningun video o audio publico en ese enlace. Puede que requiera iniciar sesion.".to_owned()
+            "No se encontró ningún video o audio público en ese enlace. Puede que requiera iniciar sesión.".to_owned()
         }))
     }
 
@@ -267,18 +267,18 @@ impl Downloader {
             request = request.header(COOKIE, cookies);
         }
         // Las URLs de medios suelen ir firmadas: fuera de los mensajes de error.
-        let response = request.send().await.map_err(|error| error.without_url()).context("error de conexion")?;
-        ensure!(response.status().is_success(), "el servidor respondio {}", response.status().as_u16());
+        let response = request.send().await.map_err(|error| error.without_url()).context("error de conexión")?;
+        ensure!(response.status().is_success(), "el servidor respondió {}", response.status().as_u16());
 
         let mime = response.headers().get(CONTENT_TYPE).and_then(|value| value.to_str().ok()).unwrap_or_default();
         let mime = mime.split(';').next().unwrap_or_default().trim().to_ascii_lowercase();
         match media::kind_from_response(response.url(), &mime) {
             Some(Kind::Stream) => return self.fetch_stream(url, origin, dir).await,
             Some(Kind::File) => {}
-            None => bail!("el servidor no devolvio un video"),
+            None => bail!("el servidor no devolvió un video"),
         }
         let limit = self.config.max_file_bytes;
-        ensure!(response.content_length().unwrap_or(0) <= limit, "el archivo supera el tamano maximo");
+        ensure!(response.content_length().unwrap_or(0) <= limit, "el archivo supera el tamaño máximo");
 
         let (extension, content_type) = media::file_type(response.url(), &mime);
         let path = dir.join(format!("{}.{extension}", Uuid::new_v4()));
@@ -286,9 +286,9 @@ impl Downloader {
         let mut written = 0;
         let mut chunks = response.bytes_stream();
         while let Some(chunk) = chunks.next().await {
-            let chunk = chunk.map_err(|error| error.without_url()).context("la descarga se interrumpio")?;
+            let chunk = chunk.map_err(|error| error.without_url()).context("la descarga se interrumpió")?;
             written += chunk.len() as u64;
-            ensure!(written <= limit, "el archivo supera el tamano maximo");
+            ensure!(written <= limit, "el archivo supera el tamaño máximo");
             file.write_all(&chunk).await?;
         }
         file.flush().await?;
@@ -329,7 +329,7 @@ impl Downloader {
         }
         // Con -fs ffmpeg corta al llegar al limite sin avisar: un archivo asi esta incompleto.
         let size = fs::metadata(&path).await?.len();
-        ensure!(size + 16 * 1024 * 1024 < limit, "el archivo supera el tamano maximo");
+        ensure!(size + 16 * 1024 * 1024 < limit, "el archivo supera el tamaño máximo");
         Ok(Saved { path, extension: "mp4", content_type: "video/mp4", tracks: Tracks::default() })
     }
 }

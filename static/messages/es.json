@@ -2,7 +2,7 @@
   "appName": "PixelSave",
   "tagline": "Descargas simples para tu navegador",
   "heroTitle": "Pega tu enlace y descarga.",
-  "heroDescription": "Guarda videos y audios publicos en pocos pasos. Sin paneles innecesarios, solo el enlace y tu historial.",
+  "heroDescription": "Guarda videos y audios públicos en pocos pasos. Sin paneles innecesarios, solo el enlace y tu historial.",
   "language": {
     "label": "Idioma",
     "es": "ES",
@@ -10,26 +10,20 @@
     "pt": "PT"
   },
   "composer": {
-    "title": "Descargar contenido",
-    "description": "Introduce una URL publica y espera a que el archivo quede listo.",
-    "placeholder": "Pega aqui el enlace",
+    "placeholder": "Pega aquí el enlace",
     "submitIdle": "Descargar",
     "submitBusy": "Preparando descarga...",
     "helperItems": [
-      "Funciona mejor con enlaces publicos.",
+      "Funciona mejor con enlaces públicos.",
       "Tu historial solo se guarda en este navegador.",
-      "Los archivos expiran despues de 24 horas."
+      "Los archivos expiran después de 24 horas."
     ]
   },
   "history": {
     "title": "Historial",
     "description": "Tus descargas recientes en este navegador.",
-    "empty": "Todavia no hay descargas en este dispositivo.",
+    "empty": "Todavía no hay descargas en este dispositivo.",
     "download": "Descargar archivo",
-    "source": "Origen",
-    "size": "Tamano",
-    "created": "Creado",
-    "status": "Estado",
     "searchPlaceholder": "Buscar en tu historial",
     "filters": {
       "all": "Todos",

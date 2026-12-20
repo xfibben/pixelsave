@@ -1,6 +1,5 @@
 const LOCALES = ["es", "en", "pt"];
 const FILTERS = ["all", "queued", "processing", "completed", "failed"];
-const TONES = { completed: "is-success", failed: "is-danger", processing: "is-warning" };
 const POLL_MS = 5000;
 
 const $ = (id) => document.getElementById(id);
@@ -37,8 +36,8 @@ function el(tag, className, ...children) {
   return node;
 }
 
-function toggle(label, className, active, onClick) {
-  const button = el("button", active ? `${className} active` : className, label);
+function toggle(label, active, onClick) {
+  const button = el("button", active ? "pill active" : "pill", label);
   button.type = "button";
   button.setAttribute("aria-pressed", active);
   button.addEventListener("click", onClick);
@@ -46,7 +45,6 @@ function toggle(label, className, active, onClick) {
 }
 
 function formatSize(bytes) {
-  if (!bytes) return "-";
   const units = ["B", "KB", "MB", "GB"];
   let unit = 0;
   while (bytes >= 1024 && unit < units.length - 1) {
@@ -82,32 +80,27 @@ async function loadJobs() {
 }
 
 function jobCard(job) {
-  const status = t(`statusLabels.${job.status}`) ?? job.status;
-  const details = el("dl", "job-metadata");
-  for (const [label, value] of [
-    ["source", job.source_url],
-    ["size", formatSize(job.file_size_bytes)],
-    ["created", formatDate(job.created_at)],
-    ["status", status],
-  ]) {
-    details.append(el("div", "", el("dt", "", t(`history.${label}`)), el("dd", "", value)));
-  }
+  const source = el("a", "", job.source_url);
+  source.href = job.source_url;
+  source.target = "_blank";
+  source.rel = "noopener noreferrer";
 
-  const card = el(
-    "article",
-    "job-card",
-    el(
-      "div",
-      "job-topline",
-      el("div", "platform-chip", job.platform),
-      el("div", `status-chip ${TONES[job.status] ?? "is-neutral"}`, status),
-    ),
-    el("div", "job-title", job.filename ?? job.source_url),
-    details,
+  const facts = [job.platform, formatDate(job.created_at)];
+  if (job.file_size_bytes) facts.push(formatSize(job.file_size_bytes));
+
+  const body = el(
+    "div",
+    "job-body",
+    el("span", `status ${job.status}`, t(`statusLabels.${job.status}`) ?? job.status),
+    el("h3", "", job.filename ?? new URL(job.source_url).hostname),
+    el("p", "", facts.join(" · ")),
+    el("p", "", source),
   );
-  if (job.error_message) card.append(el("p", "job-error", job.error_message));
+  if (job.error_message) body.append(el("p", "job-error", job.error_message));
+
+  const card = el("article", "job", body);
   if (job.download_url) {
-    const link = el("a", "download-link", t("history.download"));
+    const link = el("a", "download", t("history.download"));
     link.href = `${job.download_url}?client_id=${encodeURIComponent(clientId)}`;
     card.append(link);
   }
@@ -122,19 +115,21 @@ function renderJobs() {
       [job.source_url, job.filename, job.platform].join(" ").toLowerCase().includes(query),
   );
   $("jobs").replaceChildren(
-    ...(visible.length ? visible.map(jobCard) : [el("p", "empty-state", t("history.empty"))]),
+    ...(visible.length ? visible.map(jobCard) : [el("p", "empty", t("history.empty"))]),
   );
 }
 
 function renderSubmit() {
   $("submit").disabled = submitting;
-  $("submit").textContent = t(submitting ? "composer.submitBusy" : "composer.submitIdle");
+  const label = t(submitting ? "composer.submitBusy" : "composer.submitIdle");
+  $("submit").setAttribute("aria-label", label);
+  $("submit").title = label;
 }
 
 function renderFilters() {
   $("filters").replaceChildren(
     ...FILTERS.map((name) =>
-      toggle(t(`history.filters.${name}`), "filter-chip", name === filter, () => {
+      toggle(t(`history.filters.${name}`), name === filter, () => {
         filter = name;
         renderFilters();
         renderJobs();
@@ -153,14 +148,14 @@ function render() {
   $("languages").setAttribute("aria-label", t("language.label"));
   $("languages").replaceChildren(
     ...LOCALES.map((name) =>
-      toggle(t(`language.${name}`), "locale-button", name === locale, () => {
+      toggle(t(`language.${name}`), name === locale, () => {
         locale = name;
         localStorage.setItem("pixelsave-locale", name);
         render();
       }),
     ),
   );
-  $("helpers").replaceChildren(...t("composer.helperItems").map((item) => el("span", "helper-pill", item)));
+  $("helpers").replaceChildren(...t("composer.helperItems").map((item) => el("li", "", item)));
   renderSubmit();
   renderFilters();
   renderJobs();

@@ -10,8 +10,6 @@
     "pt": "PT"
   },
   "composer": {
-    "title": "Download content",
-    "description": "Enter a public URL and wait for the file to become available.",
     "placeholder": "Paste the link here",
     "submitIdle": "Download",
     "submitBusy": "Preparing download...",
@@ -26,10 +24,6 @@
     "description": "Your recent downloads in this browser.",
     "empty": "There are no downloads on this device yet.",
     "download": "Download file",
-    "source": "Source",
-    "size": "Size",
-    "created": "Created",
-    "status": "Status",
     "searchPlaceholder": "Search your history",
     "filters": {
       "all": "All",
