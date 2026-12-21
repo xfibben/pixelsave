@@ -1,8 +1,8 @@
 {
   "appName": "PixelSave",
   "tagline": "Downloads simples para seu navegador",
-  "heroTitle": "Baixe vídeos de qualquer rede.",
-  "heroDescription": "Cole o link do YouTube, Instagram, TikTok, X ou Facebook e leve o MP4. Grátis e sem cadastro.",
+  "heroTitle": "Baixe vídeos do Instagram, Twitter e mais.",
+  "heroDescription": "Cole o link do Instagram, X (Twitter), TikTok ou Facebook e leve o MP4. Grátis e sem cadastro.",
   "language": {
     "label": "Idioma",
     "es": "ES",
@@ -14,7 +14,7 @@
     "submitIdle": "Baixar",
     "submitBusy": "Preparando download...",
     "helperItems": [
-      "Funciona com YouTube, Instagram, TikTok, X, Facebook e muitos outros.",
+      "Funciona com Instagram, X (Twitter), TikTok, Facebook e muitos outros.",
       "Sem histórico: não guardamos seus downloads.",
       "O arquivo é apagado do servidor ao ser baixado."
     ]
@@ -33,15 +33,23 @@
   },
   "download": "Baixar arquivo",
   "seo": {
-    "title": "Baixar vídeos do YouTube, Instagram, TikTok e X grátis | PixelSave",
-    "description": "Baixe vídeos do YouTube, Instagram, TikTok, X (Twitter) e Facebook em MP4, grátis e sem cadastro. Cole o link e o vídeo é salvo na hora."
+    "title": "Baixar vídeos do Instagram e Twitter (X) grátis | PixelSave",
+    "description": "Baixar vídeos do Instagram e Twitter (X) é grátis e sem cadastro: cole o link e salve o reel ou vídeo em MP4. Também TikTok e Facebook."
   },
   "faq": {
     "title": "Perguntas frequentes",
     "items": [
       {
+        "q": "Como baixar vídeos do Instagram?",
+        "a": "Abra o reel ou a publicação no Instagram, toque em Compartilhar e copie o link. Cole no PixelSave e o vídeo é salvo em MP4. Só funciona com contas públicas."
+      },
+      {
+        "q": "Como baixar vídeos do Twitter (X)?",
+        "a": "No tweet com o vídeo, toque em Compartilhar e copie o link. Cole no PixelSave e o vídeo do Twitter é baixado em MP4. Funcionam links de x.com e de twitter.com."
+      },
+      {
         "q": "De quais sites posso baixar vídeos?",
-        "a": "Do YouTube, Instagram (reels e vídeos públicos), TikTok, X (Twitter), Facebook e de qualquer site com um vídeo público ou um link direto para MP4, WebM ou M3U8."
+        "a": "Do Instagram (reels e vídeos públicos), TikTok, X (Twitter), Facebook e de qualquer site com um vídeo público ou um link direto para MP4, WebM ou M3U8."
       },
       {
         "q": "Como baixo um vídeo?",

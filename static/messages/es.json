@@ -1,8 +1,8 @@
 {
   "appName": "PixelSave",
   "tagline": "Descargas simples para tu navegador",
-  "heroTitle": "Descarga videos de cualquier red.",
-  "heroDescription": "Pega el enlace de YouTube, Instagram, TikTok, X o Facebook y llévate el MP4. Gratis y sin registro.",
+  "heroTitle": "Descarga videos de Instagram, Twitter y más.",
+  "heroDescription": "Pega el enlace de Instagram, X (Twitter), TikTok o Facebook y llévate el MP4. Gratis y sin registro.",
   "language": {
     "label": "Idioma",
     "es": "ES",
@@ -14,7 +14,7 @@
     "submitIdle": "Descargar",
     "submitBusy": "Preparando descarga...",
     "helperItems": [
-      "Funciona con YouTube, Instagram, TikTok, X, Facebook y muchas más.",
+      "Funciona con Instagram, X (Twitter), TikTok, Facebook y muchas más.",
       "Sin historial: no guardamos tus descargas.",
       "El archivo se borra del servidor al descargarlo."
     ]
@@ -33,15 +33,23 @@
   },
   "download": "Descargar archivo",
   "seo": {
-    "title": "Descargar videos de YouTube, Instagram, TikTok y X gratis | PixelSave",
-    "description": "Descarga videos de YouTube, Instagram, TikTok, X (Twitter) y Facebook en MP4, gratis y sin registro. Pega el enlace y el video se guarda al momento."
+    "title": "Descargar videos de Instagram y Twitter (X) gratis | PixelSave",
+    "description": "Descargar videos de Instagram y Twitter (X) es gratis y sin registro: pega el enlace y guarda el reel o video en MP4. También TikTok y Facebook."
   },
   "faq": {
     "title": "Preguntas frecuentes",
     "items": [
       {
+        "q": "¿Cómo descargar videos de Instagram?",
+        "a": "Abre el reel o la publicación en Instagram, toca Compartir y copia el enlace. Pégalo en PixelSave y el video se guarda en MP4. Solo funciona con cuentas públicas."
+      },
+      {
+        "q": "¿Cómo descargar videos de Twitter (X)?",
+        "a": "En el tuit que tiene el video, toca Compartir y copia el enlace. Pégalo en PixelSave y el video de Twitter se descarga en MP4. Sirven los enlaces de x.com y de twitter.com."
+      },
+      {
         "q": "¿De qué páginas puedo descargar videos?",
-        "a": "De YouTube, Instagram (reels y videos públicos), TikTok, X (Twitter), Facebook y de cualquier web con un video público o un enlace directo a MP4, WebM o M3U8."
+        "a": "De Instagram (reels y videos públicos), TikTok, X (Twitter), Facebook y de cualquier web con un video público o un enlace directo a MP4, WebM o M3U8."
       },
       {
         "q": "¿Cómo descargo un video?",

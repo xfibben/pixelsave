@@ -1,7 +1,7 @@
 {
   "name": "PixelSave",
   "short_name": "PixelSave",
-  "description": "Descarga videos de YouTube, Instagram, TikTok, X y Facebook en MP4.",
+  "description": "Descarga videos de Instagram, TikTok, X y Facebook en MP4.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0b0d12",
