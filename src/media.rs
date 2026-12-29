@@ -125,6 +125,8 @@ pub fn ytdlp_error(errors: &str) -> &'static str {
         .any(|word| errors.contains(word))
     {
         "El video es privado o requiere iniciar sesión."
+    } else if errors.contains("no video could be found") {
+        "Ese tuit no tiene un video público. Si es contenido marcado como sensible, X solo lo muestra con sesión iniciada."
     } else if errors.contains("not available") || errors.contains("unavailable") || errors.contains("removed") {
         "El video no está disponible."
     } else {
@@ -142,9 +144,15 @@ pub fn without_byte_range(mut url: Url) -> Url {
     url
 }
 
-/// Animaciones propias de la web de TikTok, como su logo, que no son contenido.
-pub fn is_site_asset(url: &Url) -> bool {
-    in_domain(url.host_str().unwrap_or_default(), "ttwstatic.com")
+/// Videos propios de la web, que no son el contenido pedido: animaciones de TikTok, como su
+/// logo, o los anuncios de X a quien no tiene sesion (abs.twimg.com/images/radar_promo_v2.mp4).
+/// En X el video de un tuit siempre esta en video.twimg.com; cualquier otro es de la web.
+pub fn is_site_asset(url: &Url, source: &Url) -> bool {
+    let host = url.host_str().unwrap_or_default();
+    match detect_platform(source) {
+        "x" => !in_domain(host, "video.twimg.com"),
+        _ => in_domain(host, "ttwstatic.com") || in_domain(host, "abs.twimg.com"),
+    }
 }
 
 /// Una pagina puede cargar varios videos (respuestas, recomendados). Si la miniatura principal
@@ -287,6 +295,18 @@ mod tests {
     }
 
     #[test]
+    fn x_only_takes_tweet_videos() {
+        let tweet = url("https://x.com/a/status/1");
+        assert!(is_site_asset(&url("https://abs.twimg.com/images/radar_promo_v2.mp4"), &tweet));
+        assert!(is_site_asset(&url("https://chat.x.com/embed-v1.json"), &tweet));
+        assert!(!is_site_asset(&url("https://video.twimg.com/ext_tw_video/1/pu/vid/a.mp4"), &tweet));
+        let other = url("https://a.co/page");
+        assert!(is_site_asset(&url("https://abs.twimg.com/images/radar_promo_v2.mp4"), &other));
+        assert!(!is_site_asset(&url("https://video.twimg.com/a.mp4"), &other));
+        assert!(!is_site_asset(&url("https://cdn.a.co/v.mp4"), &other));
+    }
+
+    #[test]
     fn ytdlp_helpers() {
         assert_eq!(file_type_from_extension("WEBM"), ("webm", "video/webm"));
         assert!(netscape_cookie_file(".a.co\tTRUE").starts_with("# Netscape HTTP Cookie File\n.a.co"));
@@ -297,6 +317,8 @@ mod tests {
         let instagram = "ERROR: Check if this post is accessible in your browser without being logged-in.";
         assert_eq!(ytdlp_error(instagram), "El video es privado o requiere iniciar sesión.");
         assert_eq!(ytdlp_error("ERROR: boom"), YTDLP_GENERIC_ERROR);
+        let tombstone = "ERROR: [twitter] 2137882962909614523: No video could be found in this tweet";
+        assert!(ytdlp_error(tombstone).starts_with("Ese tuit no tiene"));
     }
 
     #[test]

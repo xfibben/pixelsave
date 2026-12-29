@@ -298,7 +298,7 @@ impl Downloader {
                 user_agent: user_agent.clone(),
                 cookies: browser.get_cookies().await.unwrap_or_default(),
             };
-            let candidates = media::prefer_main(candidates(&info, &seen.lock().unwrap()), &info.thumbnail, source);
+            let candidates = media::prefer_main(candidates(&info, &seen.lock().unwrap(), source), &info.thumbnail, source);
             let _ = page.close().await;
 
             // Meta y otros sirven imagen y sonido por separado. Si lo primero que aparece es una sola
@@ -572,7 +572,7 @@ async fn join_tracks(first: Saved, second: Saved, dir: &Path) -> Result<Saved> {
 }
 
 /// Primero lo que reproduce la pagina, luego manifests y archivos de la red, y al final menciones en texto.
-fn candidates(info: &PageInfo, seen: &Seen) -> Vec<(Url, Kind)> {
+fn candidates(info: &PageInfo, seen: &Seen, source: &Url) -> Vec<(Url, Kind)> {
     let page = info.urls.iter().filter_map(|url| Url::parse(url).ok()).map(|url| {
         let kind = media::kind_from_url(&url).unwrap_or(Kind::File);
         (url, kind)
@@ -587,7 +587,7 @@ fn candidates(info: &PageInfo, seen: &Seen) -> Vec<(Url, Kind)> {
     page.chain(network)
         .chain(mentioned)
         .map(|(url, kind)| (media::without_byte_range(url), kind))
-        .filter(|(url, _)| !media::is_site_asset(url) && unique.insert(url.clone()))
+        .filter(|(url, _)| !media::is_site_asset(url, source) && unique.insert(url.clone()))
         .collect()
 }
 
