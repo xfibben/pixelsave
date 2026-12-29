@@ -2,7 +2,7 @@
   "appName": "PixelSave",
   "tagline": "Simple downloads for your browser",
   "heroTitle": "Download videos from Instagram, Twitter and more.",
-  "heroDescription": "Paste an Instagram, X (Twitter), TikTok or Facebook link and get the MP4. Free, no sign-up.",
+  "heroDescription": "Paste an Instagram, X (Twitter), TikTok or Facebook link, pick the quality and get the MP4. Free, no ads, no sign-up.",
   "language": {
     "label": "Language",
     "es": "ES",
@@ -14,9 +14,10 @@
     "submitIdle": "Download",
     "submitBusy": "Preparing download...",
     "helperItems": [
-      "Works with Instagram, X (Twitter), TikTok, Facebook and many more.",
-      "No history: we don't keep your downloads.",
-      "The file is deleted from the server once downloaded."
+      "Pick the quality: from the highest (1080p or more) down to 360p.",
+      "No ads, no pop-ups and no sign-up.",
+      "Videos, GIFs and stickers from X (Twitter), Instagram, TikTok and Facebook.",
+      "No history: the file is deleted from the server once downloaded."
     ]
   },
   "errors": {
@@ -29,48 +30,67 @@
     "processing": "Processing",
     "completed": "Completed",
     "failed": "Failed",
-    "downloaded": "Downloaded"
+    "downloaded": "Downloaded",
+    "choosing": "Choose quality"
   },
   "download": "Download file",
   "seo": {
-    "title": "Download Instagram and Twitter (X) videos for free | PixelSave",
-    "description": "Download Instagram and Twitter (X) videos for free, no sign-up: paste the link and save the reel or video as MP4. TikTok and Facebook too."
+    "title": "Download Instagram and Twitter (X) videos in HD, no ads | PixelSave",
+    "description": "Download Twitter (X) and Instagram videos, GIFs and stickers for free, with no ads and no sign-up. Pick the quality: 1080p, 720p, 480p or 360p, as MP4."
   },
   "faq": {
     "title": "Frequently asked questions",
     "items": [
       {
         "q": "How do I download Instagram videos?",
-        "a": "Open the reel or post on Instagram, tap Share and copy the link. Paste it into PixelSave and the video is saved as MP4. It only works with public accounts."
+        "a": "Open the reel or post on Instagram, tap Share and copy the link. Paste it into PixelSave, pick the quality and the video is saved as MP4. Only public accounts work."
       },
       {
         "q": "How do I download Twitter (X) videos?",
-        "a": "On the tweet with the video, tap Share and copy the link. Paste it into PixelSave and the Twitter video downloads as MP4. Both x.com and twitter.com links work."
+        "a": "On the tweet with the video, tap Share and copy the link. Paste it into PixelSave, pick the quality and the Twitter video downloads as MP4. Both x.com and twitter.com links work."
+      },
+      {
+        "q": "Can I download GIFs and stickers from Twitter (X)?",
+        "a": "Yes. Copy the link of the tweet with the GIF or animated sticker and paste it into PixelSave. X stores them as video, so they download as MP4 and play on any phone or computer."
+      },
+      {
+        "q": "Can I choose the video quality?",
+        "a": "Yes. PixelSave always gets the best quality available and lets you choose between it and lower ones down to 360p, such as 1080p, 720p, 480p or 360p. Lower qualities take up less space on your phone."
+      },
+      {
+        "q": "Are there ads?",
+        "a": "No. PixelSave has no ads, pop-ups or redirects: paste the link, pick the quality and download."
       },
       {
         "q": "Which sites can I download videos from?",
-        "a": "Instagram (public reels and videos), TikTok, X (Twitter), Facebook and any website with a public video or a direct MP4, WebM or M3U8 link."
+        "a": "Instagram (public reels and videos), X (Twitter, including GIFs and stickers), TikTok, Facebook and any site with a public video or a direct link to MP4, WebM or M3U8."
       },
       {
         "q": "How do I download a video?",
-        "a": "Copy the video link, paste it in the field above and the download starts by itself. In a few seconds the file is saved to your device."
+        "a": "Copy the video link and paste it into the field above. In a few seconds the available qualities appear: pick one and the file is saved to your device."
       },
       {
         "q": "Is it free? Do I need an account?",
-        "a": "It's free, with no account and nothing to install. It works in your phone or computer browser."
+        "a": "It's free, ad-free and needs no account or install. It works in your phone or computer browser."
       },
       {
-        "q": "What format do I get?",
-        "a": "MP4 with H.264 and AAC, which plays on any phone, computer or TV."
+        "q": "What format is the download?",
+        "a": "MP4 with H.264 and AAC, the format that plays on any phone, computer or TV."
       },
       {
         "q": "Do you keep my downloads?",
-        "a": "No. There is no history and the file is deleted from the server as soon as it finishes downloading."
+        "a": "No. There's no history and the file is deleted from the server as soon as it finishes downloading."
       },
       {
         "q": "Can I download private videos?",
-        "a": "No, only public content. Only download what you have the right to keep and respect copyright."
+        "a": "No, public content only. Only download what you have the right to keep and respect copyright."
       }
     ]
+  },
+  "quality": {
+    "label": "Video quality",
+    "best": "Highest",
+    "hd": "HD",
+    "light": "Smaller file"
   }
 }

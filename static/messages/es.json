@@ -2,7 +2,7 @@
   "appName": "PixelSave",
   "tagline": "Descargas simples para tu navegador",
   "heroTitle": "Descarga videos de Instagram, Twitter y más.",
-  "heroDescription": "Pega el enlace de Instagram, X (Twitter), TikTok o Facebook y llévate el MP4. Gratis y sin registro.",
+  "heroDescription": "Pega el enlace de Instagram, X (Twitter), TikTok o Facebook, elige la calidad y llévate el MP4. Gratis, sin anuncios y sin registro.",
   "language": {
     "label": "Idioma",
     "es": "ES",
@@ -14,9 +14,10 @@
     "submitIdle": "Descargar",
     "submitBusy": "Preparando descarga...",
     "helperItems": [
-      "Funciona con Instagram, X (Twitter), TikTok, Facebook y muchas más.",
-      "Sin historial: no guardamos tus descargas.",
-      "El archivo se borra del servidor al descargarlo."
+      "Elige la calidad: de la máxima (1080p o más) hasta 360p.",
+      "Sin publicidad, sin ventanas emergentes y sin registro.",
+      "Videos, GIFs y stickers de X (Twitter), Instagram, TikTok y Facebook.",
+      "Sin historial: el archivo se borra del servidor al descargarlo."
     ]
   },
   "errors": {
@@ -29,35 +30,48 @@
     "processing": "Procesando",
     "completed": "Completado",
     "failed": "Fallido",
-    "downloaded": "Descargado"
+    "downloaded": "Descargado",
+    "choosing": "Elige la calidad"
   },
   "download": "Descargar archivo",
   "seo": {
-    "title": "Descargar videos de Instagram y Twitter (X) gratis | PixelSave",
-    "description": "Descargar videos de Instagram y Twitter (X) es gratis y sin registro: pega el enlace y guarda el reel o video en MP4. También TikTok y Facebook."
+    "title": "Descargar videos de Instagram y Twitter (X) en HD, sin anuncios | PixelSave",
+    "description": "Descarga videos, GIFs y stickers de Twitter (X) e Instagram gratis, sin publicidad y sin registro. Elige la calidad: 1080p, 720p, 480p o 360p, en MP4."
   },
   "faq": {
     "title": "Preguntas frecuentes",
     "items": [
       {
         "q": "¿Cómo descargar videos de Instagram?",
-        "a": "Abre el reel o la publicación en Instagram, toca Compartir y copia el enlace. Pégalo en PixelSave y el video se guarda en MP4. Solo funciona con cuentas públicas."
+        "a": "Abre el reel o la publicación en Instagram, toca Compartir y copia el enlace. Pégalo en PixelSave, elige la calidad y el video se guarda en MP4. Solo funciona con cuentas públicas."
       },
       {
         "q": "¿Cómo descargar videos de Twitter (X)?",
-        "a": "En el tuit que tiene el video, toca Compartir y copia el enlace. Pégalo en PixelSave y el video de Twitter se descarga en MP4. Sirven los enlaces de x.com y de twitter.com."
+        "a": "En el tuit que tiene el video, toca Compartir y copia el enlace. Pégalo en PixelSave, elige la calidad y el video de Twitter se descarga en MP4. Sirven los enlaces de x.com y de twitter.com."
+      },
+      {
+        "q": "¿Puedo descargar GIFs y stickers de Twitter (X)?",
+        "a": "Sí. Copia el enlace del tuit que tiene el GIF o el sticker animado y pégalo en PixelSave. X los guarda como video, así que se descargan en MP4 y se ven en cualquier móvil u ordenador."
+      },
+      {
+        "q": "¿Puedo elegir la calidad del video?",
+        "a": "Sí. PixelSave obtiene siempre la mejor calidad disponible y te deja elegir entre ella y otras menores hasta 360p, por ejemplo 1080p, 720p, 480p o 360p. Las calidades bajas ocupan menos espacio en el móvil."
+      },
+      {
+        "q": "¿Tiene publicidad?",
+        "a": "No. PixelSave no tiene anuncios, ventanas emergentes ni redirecciones: pegas el enlace, eliges la calidad y descargas."
       },
       {
         "q": "¿De qué páginas puedo descargar videos?",
-        "a": "De Instagram (reels y videos públicos), TikTok, X (Twitter), Facebook y de cualquier web con un video público o un enlace directo a MP4, WebM o M3U8."
+        "a": "De Instagram (reels y videos públicos), X (Twitter, también GIFs y stickers), TikTok, Facebook y de cualquier web con un video público o un enlace directo a MP4, WebM o M3U8."
       },
       {
         "q": "¿Cómo descargo un video?",
-        "a": "Copia el enlace del video, pégalo en el campo de arriba y la descarga empieza sola. En unos segundos el archivo se guarda en tu dispositivo."
+        "a": "Copia el enlace del video y pégalo en el campo de arriba. En unos segundos aparecen las calidades disponibles: elige una y el archivo se guarda en tu dispositivo."
       },
       {
         "q": "¿Es gratis? ¿Tengo que registrarme?",
-        "a": "Es gratis y no hace falta cuenta ni instalar nada. Funciona en el navegador del móvil y del ordenador."
+        "a": "Es gratis, sin publicidad y no hace falta cuenta ni instalar nada. Funciona en el navegador del móvil y del ordenador."
       },
       {
         "q": "¿En qué formato se descarga?",
@@ -72,5 +86,11 @@
         "a": "No, solo contenido público. Descarga únicamente lo que tengas derecho a guardar y respeta los derechos de autor."
       }
     ]
+  },
+  "quality": {
+    "label": "Calidad del video",
+    "best": "Máxima",
+    "hd": "HD",
+    "light": "Ocupa menos"
   }
 }

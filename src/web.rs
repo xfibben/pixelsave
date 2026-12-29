@@ -114,6 +114,7 @@ pub fn router(db: Db, queue: Arc<Notify>, files: PathBuf, gtm_id: Option<&str>, 
         .route("/healthz", get(|| async { Json(json!({ "status": "ok" })) }))
         .route("/api/v1/jobs", post(create_job))
         .route("/api/v1/jobs/{id}", get(get_job))
+        .route("/api/v1/jobs/{id}/quality", post(choose_quality))
         .route("/api/v1/jobs/{id}/download", get(download))
         .with_state(App { db, queue, files })
 }
@@ -190,6 +191,36 @@ fn find(app: &App, id: &str, client: &str) -> ApiResult<Job> {
 
 async fn get_job(State(app): State<App>, headers: HeaderMap, Path(id): Path<String>) -> ApiResult<Json<Job>> {
     Ok(Json(find(&app, &id, client_id(&headers)?)?))
+}
+
+#[derive(Deserialize)]
+struct ChooseQuality {
+    height: u32,
+}
+
+async fn choose_quality(
+    State(app): State<App>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    payload: Result<Json<ChooseQuality>, JsonRejection>,
+) -> ApiResult<Json<Job>> {
+    let client = client_id(&headers)?;
+    let Json(body) = payload.map_err(|_| ApiError(StatusCode::UNPROCESSABLE_ENTITY, "Calidad no válida"))?;
+    let choice = app
+        .db
+        .choose(&id, client, body.height)?
+        .ok_or(ApiError(StatusCode::CONFLICT, "Esa calidad ya no está disponible"))?;
+    if choice.quality < choice.source_height {
+        // Hay que convertir el video: lo hace un worker.
+        app.queue.notify_one();
+    } else {
+        // La calidad maxima es el archivo que ya esta en el disco: se entrega al momento.
+        match crate::deliver_original(&id, &app.files, &choice.title).await {
+            Ok(file) => app.db.complete(&id, &file)?,
+            Err(error) => app.db.fail(&id, &error.to_string())?,
+        }
+    }
+    Ok(Json(find(&app, &id, client)?))
 }
 
 #[derive(Deserialize)]

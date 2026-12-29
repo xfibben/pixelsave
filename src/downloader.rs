@@ -91,6 +91,15 @@ struct Tracks {
     /// Codecs que reproduce cualquier movil, navegador o reproductor.
     h264: bool,
     aac: bool,
+    /// Lado corto de la imagen, el numero de "1080p", tambien en videos verticales.
+    height: u32,
+}
+
+impl Download {
+    /// Calidad del video entregado, o `None` si es solo audio.
+    pub fn height(&self) -> Option<u32> {
+        (self.tracks.video && self.tracks.height > 0).then_some(self.tracks.height)
+    }
 }
 
 impl Tracks {
@@ -128,6 +137,10 @@ impl Downloader {
         Ok(Self { config, proxy, http })
     }
 
+    pub fn job_timeout(&self) -> Duration {
+        self.config.job_timeout
+    }
+
     /// Descarga el medio de `source` dentro de `dir`. El mensaje del error se muestra al usuario.
     pub async fn run(&self, source: &Url, dir: &Path) -> Result<Download> {
         match timeout(self.config.job_timeout, self.resolve(source, dir)).await {
@@ -137,26 +150,26 @@ impl Downloader {
     }
 
     async fn resolve(&self, source: &Url, dir: &Path) -> Result<Download> {
-        let platform = media::detect_platform(source);
-        let download = if platform == "youtube" {
-            self.ytdlp(source, dir).await?
-        } else {
-            match self.resolve_page(source, dir).await {
-                // En una red social, un archivo sin imagen es que la plataforma nego la pista de video.
-                Ok(download) if download.tracks.video || platform == "generic" => download,
-                outcome => {
-                    let reason = outcome.err().unwrap_or_else(|| anyhow!("Solo se pudo obtener el audio del video"));
+        let download = match media::detect_platform(source) {
+            "youtube" => self.ytdlp(source, dir).await?,
+            "generic" => match self.resolve_page(source, dir).await {
+                Ok(download) => download,
+                Err(reason) => {
                     tracing::info!("se prueba con yt-dlp: {reason:#}");
-                    match self.ytdlp(source, dir).await {
-                        Ok(download) => download,
-                        Err(error) => {
-                            tracing::info!("yt-dlp tampoco pudo: {error:#}");
-                            let specific = error.to_string() != media::YTDLP_GENERIC_ERROR;
-                            return Err(if specific { error } else { reason });
-                        }
-                    }
+                    self.ytdlp(source, dir).await.map_err(|error| prefer_specific(error, reason))?
                 }
-            }
+            },
+            // En las redes sociales yt-dlp ve todas las calidades y se queda con la mejor; el
+            // navegador solo ve la que eligio el reproductor, a menudo baja. Queda de respaldo.
+            _ => match self.ytdlp(source, dir).await {
+                // Un archivo sin imagen es que la plataforma nego la pista de video.
+                Ok(download) if download.tracks.video => download,
+                outcome => {
+                    let error = outcome.err().unwrap_or_else(|| anyhow!(media::YTDLP_GENERIC_ERROR));
+                    tracing::info!("se prueba con el navegador: {error:#}");
+                    self.resolve_page(source, dir).await.map_err(|reason| prefer_specific(error, reason))?
+                }
+            },
         };
         make_compatible(download, dir).await
     }
@@ -169,8 +182,8 @@ impl Downloader {
             .args(["--ignore-config", "--no-playlist", "--no-progress", "--no-simulate", "--no-mtime"])
             .args(["--match-filter", "!is_live", "--socket-timeout", "30", "--proxy", &self.proxy])
             .args(["--max-filesize", &self.config.max_file_bytes.to_string()])
-            // H.264 y AAC hasta 1080p: se ven en cualquier sitio sin tener que convertir nada.
-            .args(["-S", "vcodec:h264,acodec:aac,res:1080", "--merge-output-format", "mp4"])
+            // La mayor resolucion (hasta 4K) y, a igualdad, H.264 y AAC, que no hay que convertir.
+            .args(["-S", "res:2160,vcodec:h264,acodec:aac", "--merge-output-format", "mp4"])
             .arg("-P")
             .arg(&output_dir)
             .args(["-o", "%(id).80B.%(ext)s", "-O", "after_move:filepath", "-O", "after_move:title"]);
@@ -412,6 +425,36 @@ impl Downloader {
     }
 }
 
+/// Si yt-dlp sabe por que fallo (privado, no disponible...), ese mensaje explica mas al usuario.
+fn prefer_specific(ytdlp: anyhow::Error, other: anyhow::Error) -> anyhow::Error {
+    tracing::info!("tampoco se pudo: {other:#}");
+    if ytdlp.to_string() != media::YTDLP_GENERIC_ERROR { ytdlp } else { other }
+}
+
+/// Reduce un MP4 ya compatible a la calidad pedida (`height` es el lado corto).
+pub async fn convert(source: &Path, height: u32, dir: &Path, limit: Duration) -> Result<PathBuf> {
+    let path = dir.join(format!("{}.mp4", Uuid::new_v4()));
+    // ffmpeg gira antes los videos con rotacion, asi que iw e ih ya son los que se ven.
+    let scale = format!("scale='if(gt(iw,ih),-2,{height})':'if(gt(iw,ih),{height},-2)'");
+    let command = Command::new("ffmpeg")
+        .args(["-nostdin", "-y", "-v", "error", "-protocol_whitelist", "file", "-i"])
+        .arg(source)
+        .args(["-map", "0:v:0", "-map", "0:a:0?", "-vf", &scale])
+        .args(["-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p"])
+        .args(["-c:a", "copy", "-movflags", "+faststart"])
+        .arg(&path)
+        .kill_on_drop(true)
+        .output();
+    let output = timeout(limit, command).await.map_err(|_| anyhow!("La conversión superó el tiempo máximo permitido"))??;
+    if !output.status.success() {
+        tracing::info!("ffmpeg: {}", String::from_utf8_lossy(&output.stderr).trim());
+        bail!("No se pudo convertir el video a esa calidad");
+    }
+    let tracks = probe(&path).await?;
+    ensure!(tracks.video, "No se pudo convertir el video a esa calidad");
+    Ok(path)
+}
+
 async fn finish(saved: Saved, title: &str) -> Result<Download> {
     Ok(Download {
         size: fs::metadata(&saved.path).await?.len(),
@@ -465,7 +508,7 @@ async fn make_compatible(mut download: Download, dir: &Path) -> Result<Download>
 async fn probe(path: &Path) -> Result<Tracks> {
     let command = Command::new("ffprobe")
         .args(["-v", "error", "-protocol_whitelist", "file", "-of", "compact=p=0"])
-        .args(["-show_entries", "stream=codec_name,codec_type:stream_disposition=attached_pic:format=duration"])
+        .args(["-show_entries", "stream=codec_name,codec_type,width,height:stream_disposition=attached_pic:format=duration"])
         .arg(path)
         .stderr(Stdio::null())
         .kill_on_drop(true)
@@ -494,6 +537,8 @@ fn parse_probe(text: &str) -> Tracks {
             Some("video") if field("disposition:attached_pic") != Some("1") && !tracks.video => {
                 tracks.video = true;
                 tracks.h264 = codec == "h264";
+                let size = |name| field(name).and_then(|value| value.parse::<u32>().ok()).unwrap_or(0);
+                tracks.height = size("width").min(size("height"));
             }
             Some("audio") if !tracks.audio => {
                 tracks.audio = true;
@@ -602,9 +647,9 @@ mod tests {
         let init_segment = "codec_name=h264|codec_type=video|disposition:attached_pic=0\nduration=N/A";
         assert_eq!(parse_probe(init_segment).seconds, 0.0);
 
-        let video = "codec_name=vp9|codec_type=video|disposition:attached_pic=0\n\
+        let video = "codec_name=vp9|codec_type=video|width=1080|height=1920|disposition:attached_pic=0\n\
                      codec_name=aac|codec_type=audio|disposition:attached_pic=0\nduration=12.5";
-        let expected = Tracks { video: true, audio: true, seconds: 12.5, h264: false, aac: true };
+        let expected = Tracks { video: true, audio: true, seconds: 12.5, h264: false, aac: true, height: 1080 };
         assert_eq!(parse_probe(video), expected);
 
         let song = "codec_name=mp3|codec_type=audio|disposition:attached_pic=0\n\

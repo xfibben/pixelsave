@@ -108,25 +108,60 @@ function jobCard(job) {
   source.rel = "noopener noreferrer";
 
   const facts = [job.platform];
-  if (job.file_size_bytes) facts.push(formatSize(job.file_size_bytes));
+  // Mientras se elige, el tamano es el del original y no el de lo que se va a descargar.
+  if (job.file_size_bytes && job.status !== "choosing") facts.push(formatSize(job.file_size_bytes));
 
   const body = el(
     "div",
     "job-body",
     el("span", `status ${job.status}`, t(`statusLabels.${job.status}`) ?? job.status),
-    el("h3", "", job.filename ?? new URL(job.source_url).hostname),
+    el("h3", "", job.filename ?? job.title ?? new URL(job.source_url).hostname),
     el("p", "", facts.join(" · ")),
     el("p", "", source),
   );
   if (job.error_message) body.append(el("p", "job-error", job.error_message));
 
   const card = el("article", "job", body);
+  if (job.status === "choosing" && job.qualities?.length) card.append(qualityPicker(job));
   if (job.download_url) {
     const link = el("a", "download", t("download"));
     link.href = `${job.download_url}?client_id=${encodeURIComponent(clientId)}`;
     card.append(link);
   }
   return card;
+}
+
+// La primera es la del original, la mejor; las demas se convierten en el servidor.
+function qualityPicker(job) {
+  const group = el("div", "qualities");
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", t("quality.label"));
+  job.qualities.forEach((height, index) => {
+    const button = el("button", index === 0 ? "quality best" : "quality", el("strong", "", `${height}p`));
+    button.append(el("small", "", t(index === 0 ? "quality.best" : height >= 720 ? "quality.hd" : "quality.light")));
+    button.type = "button";
+    button.addEventListener("click", () => chooseQuality(job, height, group));
+    group.append(button);
+  });
+  return group;
+}
+
+async function chooseQuality(job, height, group) {
+  group.querySelectorAll("button").forEach((button) => (button.disabled = true));
+  showError(null);
+  const response = await api(`/api/v1/jobs/${job.id}/quality`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ height }),
+  }).catch(() => null);
+  if (!response?.ok) {
+    const payload = await response?.json().catch(() => null);
+    showError(payload?.detail ?? t("errors.unexpected"));
+    group.querySelectorAll("button").forEach((button) => (button.disabled = false));
+    return;
+  }
+  autoDownload = true;
+  show(await response.json());
 }
 
 function renderCurrent() {

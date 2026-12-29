@@ -26,12 +26,13 @@ Todo lo persistente esta en el volumen `pixelsave_data`, montado en `/data`.
 
 ## Como resuelve un enlace
 
-0. Los enlaces de YouTube van directos a `yt-dlp`.
+0. Los enlaces de YouTube van directos a `yt-dlp`. Los de Instagram, X, TikTok y Facebook prueban primero `yt-dlp`, que ve todas las calidades y elige la mejor (hasta 4K), y si falla pasan al navegador.
 1. Si el enlace ya apunta a un archivo o manifest, lo descarga directamente.
 2. Si no, abre la pagina en Chromium y reune candidatos: elementos `<video>`, metadatos, trafico de red y URLs dentro de JSON o scripts.
 3. Los prueba en orden. Los archivos se bajan por HTTP y los streams con `ffmpeg`.
 4. Solo da por bueno un archivo si `ffprobe` encuentra audio o video. Si el navegador no lo consigue, o solo saca el audio, se prueba con `yt-dlp`.
 5. El resultado se entrega siempre como MP4 con H.264 y AAC, que se ve en cualquier movil o reproductor. Lo que llega en VP9, AV1, HEVC u Opus se convierte.
+6. Si el video supera los 360p, el usuario elige la calidad: la original (la maxima) o las habituales por debajo (1080p, 720p, 480p, 360p). La original se entrega al momento; las demas se reducen con `ffmpeg`. Mientras tanto el original espera en `/data/files/{id}.source`.
 
 ## Sin historial
 
@@ -42,7 +43,8 @@ Todo el trafico saliente pasa por un proxy interno (`src/proxy.rs`) que rechaza 
 ## Buscadores (SEO)
 
 - Titulo, descripcion, Open Graph y Twitter Card para que el enlace se vea bien al compartirlo (`static/og.png`).
-- Datos estructurados `WebApplication` y `FAQPage`, y una seccion de preguntas frecuentes visible.
+- Textos orientados a: sin publicidad, elegir la calidad (1080p a 360p) y descargar videos, GIFs y stickers de Twitter (X) e Instagram.
+- Datos estructurados `WebApplication` (con `featureList`) y `FAQPage`, y una seccion de preguntas frecuentes visible.
 - `robots.txt` y `sitemap.xml` generados con la direccion del sitio.
 - La direccion sale de `PUBLIC_URL` (por ejemplo `https://midominio.com`) o, si esta vacia, de cada peticion.
 
@@ -51,7 +53,8 @@ Todo el trafico saliente pasa por un proxy interno (`src/proxy.rs`) que rechaza 
 Las rutas piden la cabecera `X-Client-Id`; la descarga la recibe como `?client_id=`.
 
 - `POST /api/v1/jobs` con `{"url": "..."}`
-- `GET /api/v1/jobs/{id}`
+- `GET /api/v1/jobs/{id}`: con estado `choosing`, `qualities` trae las calidades para elegir (la primera es la original)
+- `POST /api/v1/jobs/{id}/quality` con `{"height": 720}`
 - `GET /api/v1/jobs/{id}/download`: al terminar una descarga completa (sin `Range`) borra el archivo y el trabajo
 - `GET /healthz`
 

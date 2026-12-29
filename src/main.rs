@@ -22,6 +22,11 @@ use crate::{
     downloader::Downloader,
 };
 
+/// Mientras el usuario elige la calidad, el video original espera en `files/{id}.source`.
+pub fn source_path(files: &Path, id: &str) -> PathBuf {
+    files.join(format!("{id}.source"))
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
     tracing_subscriber::fmt()
@@ -71,7 +76,8 @@ async fn purge_expired(db: Db, retention: chrono::Duration, files: PathBuf) {
         match db.purge_before(Utc::now() - retention) {
             Ok(ids) => {
                 for id in ids {
-                    let _ = fs::remove_file(files.join(id)).await;
+                    let _ = fs::remove_file(files.join(&id)).await;
+                    let _ = fs::remove_file(source_path(&files, &id)).await;
                 }
             }
             Err(error) => tracing::error!("no se pudieron purgar los trabajos: {error}"),
@@ -110,9 +116,13 @@ async fn work(db: Db, downloader: Arc<Downloader>, queue: Arc<Notify>, temp: Pat
             }
         };
 
-        tracing::info!(job = job.id, "descarga iniciada");
+        tracing::info!(job = job.id, quality = job.quality, "trabajo iniciado");
         let outcome = match process(&job, &downloader, &temp, &files).await {
-            Ok(file) => {
+            Ok(Outcome::Choose { title, height, size }) => {
+                tracing::info!(job = job.id, height, bytes = size, "video listo, falta elegir la calidad");
+                db.await_choice(&job.id, &title, height, size)
+            }
+            Ok(Outcome::Done(file)) => {
                 tracing::info!(job = job.id, bytes = file.size, "descarga completada");
                 db.complete(&job.id, &file)
             }
@@ -138,28 +148,81 @@ async fn remove_dir(dir: PathBuf) {
     tracing::warn!("no se pudo borrar {}", dir.display());
 }
 
-async fn process(job: &ClaimedJob, downloader: &Downloader, temp: &Path, files: &Path) -> Result<FinishedFile> {
-    let source = Url::parse(&job.source_url)?;
-    let dir = temp.join(&job.id);
-    fs::create_dir(&dir).await?;
-    let result = async {
-        let download = downloader.run(&source, &dir).await?;
-        fs::rename(&download.path, files.join(&job.id)).await?;
-        anyhow::Ok(download)
-    }
-    .await;
-    tokio::spawn(remove_dir(dir));
-    let download = result?;
+enum Outcome {
+    /// Bajado en su mejor calidad; hay varias entre las que elegir.
+    Choose { title: String, height: u32, size: u64 },
+    Done(FinishedFile),
+}
 
+async fn process(job: &ClaimedJob, downloader: &Downloader, temp: &Path, files: &Path) -> Result<Outcome> {
+    let dir = temp.join(&job.id);
+    // Tras un reinicio puede quedar la carpeta de un intento anterior.
+    let _ = fs::remove_dir_all(&dir).await;
+    fs::create_dir(&dir).await?;
+    let result = match (job.quality, job.source_height) {
+        (Some(quality), Some(source_height)) => {
+            let title = job.title.as_deref().unwrap_or_default();
+            let file = if quality < source_height {
+                deliver_converted(&job.id, files, &dir, quality, title, downloader.job_timeout()).await
+            } else {
+                deliver_original(&job.id, files, title).await
+            };
+            file.map(Outcome::Done)
+        }
+        _ => fetch_best(job, downloader, &dir, files).await,
+    };
+    tokio::spawn(remove_dir(dir));
+    result
+}
+
+async fn fetch_best(job: &ClaimedJob, downloader: &Downloader, dir: &Path, files: &Path) -> Result<Outcome> {
+    let source = Url::parse(&job.source_url)?;
+    let download = downloader.run(&source, dir).await?;
     let title = if download.title.is_empty() {
         format!("{}-{}", media::detect_platform(&source), &job.id[..8])
     } else {
-        download.title
+        download.title.clone()
     };
-    Ok(FinishedFile {
+    // Con una sola calidad posible (audio, o 360p o menos) no hay nada que elegir.
+    if let Some(height) = download.height().filter(|height| db::qualities(*height).len() > 1) {
+        fs::rename(&download.path, source_path(files, &job.id)).await?;
+        return Ok(Outcome::Choose { title, height, size: download.size });
+    }
+    fs::rename(&download.path, files.join(&job.id)).await?;
+    Ok(Outcome::Done(FinishedFile {
         filename: format!("{title}.{}", download.extension),
         title,
         content_type: download.content_type.to_owned(),
         size: download.size,
-    })
+    }))
+}
+
+/// El video original, tal cual: es la calidad maxima y no hay que convertir nada.
+pub async fn deliver_original(id: &str, files: &Path, title: &str) -> Result<FinishedFile> {
+    let target = files.join(id);
+    fs::rename(source_path(files, id), &target).await.context("El video ya no está disponible")?;
+    finished(&target, video_title(id, title), None).await
+}
+
+/// El video reducido a la calidad elegida (`quality` es el lado corto de la imagen).
+async fn deliver_converted(id: &str, files: &Path, dir: &Path, quality: u32, title: &str, limit: Duration) -> Result<FinishedFile> {
+    let source = source_path(files, id);
+    let target = files.join(id);
+    let converted = downloader::convert(&source, quality, dir, limit).await?;
+    fs::rename(&converted, &target).await?;
+    let _ = fs::remove_file(&source).await;
+    finished(&target, video_title(id, title), Some(quality)).await
+}
+
+fn video_title(id: &str, title: &str) -> String {
+    if title.is_empty() { format!("video-{}", &id[..8]) } else { title.to_owned() }
+}
+
+async fn finished(path: &Path, title: String, quality: Option<u32>) -> Result<FinishedFile> {
+    let filename = match quality {
+        Some(quality) => format!("{title} {quality}p.mp4"),
+        None => format!("{title}.mp4"),
+    };
+    let size = fs::metadata(path).await?.len();
+    Ok(FinishedFile { title, filename, content_type: "video/mp4".to_owned(), size })
 }
